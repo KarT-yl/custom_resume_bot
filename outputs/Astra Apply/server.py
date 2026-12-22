@@ -80,7 +80,7 @@ def post_action(server,path,d):
     else:raise ValueError('No such dashboard action.')
     return {'ok':True}
 class Handler(BaseHTTPRequestHandler):
-    server_version='Astra'
+    server_version='Crew Apply'
     sys_version=''
     def log_message(self,*args):pass
     def reply(self,data,mime='application/json; charset=utf-8',code=200,download=None):
@@ -103,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
     def serve(self):
         if not self.permitted():return self.reply({'error':'Local workspace only.'},code=403)
         path=urlsplit(self.path).path
-        if path=='/health':return self.reply({'app':'Astra Apply','version':2,'pid':os.getpid()})
+        if path=='/health':return self.reply({'app':'Crew Apply','version':2,'pid':os.getpid()})
         if path.startswith('/api/'):
             if self.headers.get('X-Astra')!='workspace':return self.reply({'error':'Dashboard request required.'},code=403)
             suffix=path[5:]

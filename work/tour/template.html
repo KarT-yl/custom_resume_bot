@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Astra Apply · Guided tour</title>
+<title>Crew Apply · Guided tour</title>
 <style>
 @font-face{font-family:Inter;src:url(@font@)}@font-face{font-family:Display;src:url(@display@)}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#11303277,transparent 45%),#080e18;color:#f4f8ff;font:15px/1.55 Inter,system-ui;--mint:#73f2d1;--line:#243140;--dim:#adbbcd}
@@ -9,18 +9,18 @@ progress{width:100%;height:4px;accent-color:var(--mint);margin-top:16px}#live{pa
 @media(max-width:950px){.layout{grid-template-columns:1fr}#chapters{grid-template-rows:auto}main{width:94%}.starter{padding:20px}header a{font-size:12px;padding:8px}.jump{padding:12px 6px;grid-template-columns:46px 1fr}#live{font-size:14px;padding:14px}nav{padding:12px}.intro{margin:22px 0}b{font-size:18px}}
 </style>
 <main>
-<header><div class="row"><img src="@logo@" alt=""><b>Astra Apply</b></div><a download href="Astra%20Apply%20Tour.mp4">Download video ↓</a></header>
-<section class="intro"><small>Product tour &nbsp; / &nbsp; 07:08</small><h1>From search to interview</h1><p>Follow a sample application through Astra Apply. See how to shortlist roles, tailor documents and decide what goes out.</p></section>
+<header><div class="row"><img src="@logo@" alt=""><b>Crew Apply</b></div><a download href="Crew Apply%20Tour.mp4">Download video ↓</a></header>
+<section class="intro"><small>Product tour &nbsp; / &nbsp; 07:08</small><h1>From search to interview</h1><p>Follow a sample application through Crew Apply. See how to shortlist roles, tailor documents and decide what goes out.</p></section>
 <div class="layout">
-<div class="panel" id="player"><video controls playsinline preload="metadata" poster="@poster@" src="Astra%20Apply%20Tour.mp4"></video>
+<div class="panel" id="player"><video controls playsinline preload="metadata" poster="@poster@" src="Crew Apply%20Tour.mp4"></video>
 <nav><div><small id="number"></small><span id="current"></span></div><div class="actions"><button id="prev">← Previous</button><button id="next">Next step →</button><button id="cc" aria-label="English captions" aria-pressed="false">CC</button></div></nav>
 <p id="live"></p></div>
 <aside><div class="bar"><h2>Chapters</h2><span id="position" class="muted"></span></div><div id="chapters"></div><progress max="427.75" value="0" aria-label="Video progress"></progress></aside>
 </div>
-<section class="panel starter"><div class="bar"><h2>Try your first search in Codex</h2><button id="copy">Copy request</button></div><p id="prompt">Use Astra Apply to find up to 30 new jobs in Chicago or remote in the U.S. that match my saved preferences. Remove duplicates, flag sponsorship restrictions and rank the matches. Prepare a tailored résumé and cover letter for each suitable role using my verified background. Show me the shortlist, document locations and anything that needs my input. Do not submit applications or contact employers.</p></section>
+<section class="panel starter"><div class="bar"><h2>Try your first search in Codex</h2><button id="copy">Copy request</button></div><p id="prompt">Use Crew Apply to find up to 30 new jobs in Chicago or remote in the U.S. that match my saved preferences. Remove duplicates, flag sponsorship restrictions and rank the matches. Prepare a tailored résumé and cover letter for each suitable role using my verified background. Show me the shortlist, document locations and anything that needs my input. Do not submit applications or contact employers.</p></section>
 <div class="bar"><h2>Explore all 31 steps</h2><input type="search" aria-label="Search the transcript" placeholder="Search the transcript…"></div>
 <div id="results"></div>
-<footer class="muted">Fictional candidate and sample job data · Synthesized narration · This offline guide has no access to your tracker. &nbsp; <a download href="Astra%20Apply%20Tour.srt">Captions ↓</a></footer>
+<footer class="muted">Fictional candidate and sample job data · Synthesized narration · This offline guide has no access to your tracker. &nbsp; <a download href="Crew Apply%20Tour.srt">Captions ↓</a></footer>
 </main>
 <script>
 const [steps,cues]=@data@,q=s=>document.querySelector(s),v=q('video'),track=v.addTextTrack('captions','English','en');
@@ -48,7 +48,7 @@ function update(){
  q('#position').textContent=(s.id+1)+' of 7';[...q('#chapters').children].forEach((b,j)=>b.setAttribute('aria-current',s.id===j));highlight()
 }
 v.ontimeupdate=v.onseeked=update;q('#prev').onclick=()=>jump(index-1);q('#next').onclick=()=>jump(index+1);q('input').oninput=search;search();update();
-function missing(){q('#live').textContent='Keep Astra Apply Tour.mp4 beside this HTML file. If you downloaded the ZIP, extract the whole folder before opening the guide.'}
+function missing(){q('#live').textContent='Keep Crew Apply Tour.mp4 beside this HTML file. If you downloaded the ZIP, extract the whole folder before opening the guide.'}
 v.onerror=missing;if(v.error)missing();
 q('#copy').onclick=async()=>{let el=q('#prompt'),ok=true;try{await navigator.clipboard.writeText(el.textContent)}catch{let range=document.createRange();range.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(range);ok=document.execCommand('copy')}q('#copy').textContent=ok?'Copied ✓':'Press Ctrl+C';setTimeout(()=>q('#copy').textContent='Copy request',2500)}
 </script></html>

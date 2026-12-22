@@ -85,7 +85,7 @@ if(!process.env.ASTRA_DATA || !Number.isInteger(+process.argv[2]) || +process.ar
   assert.equal(await page.locator('.pack:visible').count(),2);
   await click('.docCheck');await first('dialog .question').waitFor();await close();
   const archive=page.waitForEvent('download');await click('.listDownload');
-  const bundle=await archive;assert(bundle.suggestedFilename().startsWith('Astra-Apply-'));
+  const bundle=await archive;assert(bundle.suggestedFilename().startsWith('Crew-Apply-'));
   assert((await fs.stat(await bundle.path())).size>(await fs.stat(await pkg.path())).size);
   await first('#vaultList').selectOption('');await page.waitForURL('**/#files');
   await page.goBack();await first('.vaultNote').waitFor();assert.equal(page.url(),savedUrl);

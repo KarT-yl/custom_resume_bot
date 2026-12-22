@@ -12,7 +12,7 @@ def get_ids(v):
     if len(set(ids))!=len(ids):raise argparse.ArgumentTypeError('Remove duplicate job IDs.')
     return workspace.ids_checked(ids)
 def cli():
-    parser=argparse.ArgumentParser(description='Astra Apply · local job workspace')
+    parser=argparse.ArgumentParser(description='Crew Apply · local job workspace')
     cmd=parser.add_subparsers(dest='op',required=True)
     for name in ['doctor','status','profile','settings','mail-query','inbox','sync','applications','boards']:
         cmd.add_parser(name)

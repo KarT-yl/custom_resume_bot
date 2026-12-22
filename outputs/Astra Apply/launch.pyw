@@ -11,7 +11,7 @@ def main():
     client=build_opener(ProxyHandler({}))
     def up():
         try:
-            with client.open(url+'health',timeout=.45) as resp:return json.load(resp).get('app')=='Astra Apply'
+            with client.open(url+'health',timeout=.45) as resp:return json.load(resp).get('app')=='Crew Apply'
         except Exception:return False
     if '--check' in sys.argv:
         from tailoring import MASTER_PATH
@@ -41,4 +41,4 @@ if __name__=='__main__':
         folder=Path(os.getenv('LOCALAPPDATA'))/'AstraApply'
         folder.mkdir(exist_ok=True,parents=True)
         with (folder/'startup.log').open('a',encoding='utf8') as log:traceback.print_exc(file=log)
-        ctypes.windll.user32.MessageBoxW(0,'Could not open Astra Apply. '+str(exc)[:240]+'\nSee '+str(folder/'startup.log'),'Astra Apply',16)
+        ctypes.windll.user32.MessageBoxW(0,'Could not open Crew Apply. '+str(exc)[:240]+'\nSee '+str(folder/'startup.log'),'Crew Apply',16)

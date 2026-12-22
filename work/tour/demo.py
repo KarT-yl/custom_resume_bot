@@ -1,7 +1,7 @@
 import os,sys,threading,tempfile,subprocess,json
 from pathlib import Path
 d=Path(__file__).resolve().parent
-app=d.parents[1]/'outputs'/'Astra Apply'
+app=d.parents[1]/'outputs'/'Crew Apply'
 sys.path.insert(0,str(app))
 temp=tempfile.TemporaryDirectory()
 os.environ['ASTRA_DATA']=temp.name

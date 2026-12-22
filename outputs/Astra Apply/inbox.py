@@ -110,7 +110,7 @@ def connect(client,progress=lambda *a:None,opener=webbrowser.open):
             if self.headers.get('Host')!=f'127.0.0.1:{server.server_port}' or path.path!='/callback' or q.get('state')!=[token]:
                 self.send_error(403);return
             codes.append(q.get('code',[''])[0]);self.send_response(200);self.send_header('Content-Type','text/plain');self.end_headers()
-            self.wfile.write(b'You can close this tab and return to Astra Apply.')
+            self.wfile.write(b'You can close this tab and return to Crew Apply.')
     with HTTPServer(('127.0.0.1',0),Callback) as server:
         uri=f'http://127.0.0.1:{server.server_port}/callback'
         args=dict(client_id=cid,redirect_uri=uri,response_type='code',access_type='offline',prompt='consent',scope='https://www.googleapis.com/auth/gmail.readonly',state=token,code_challenge=b64(hashlib.sha256(verifier.encode()).digest()),code_challenge_method='S256')

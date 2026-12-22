@@ -1,4 +1,4 @@
-"""Astra's local data model. A run belongs to this Windows user, never a cloud account."""
+"""Crew Apply's local data model. A run belongs to this Windows user, never a cloud account."""
 import contextlib, datetime as dt, hashlib, json, os, re, sqlite3, time, unicodedata
 from pathlib import Path
 import safeguards

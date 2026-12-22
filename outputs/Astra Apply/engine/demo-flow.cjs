@@ -2,7 +2,7 @@
 // Kept offline by the worker. Every page is re-rendered, as on a multi-step portal.
 function fixture(kind,test) {
  const data=JSON.stringify({kind,test}).replace(/</g,'\\u003c');
- return '<!doctype html><meta charset=utf-8><title>Astra Apply • Offline</title><style>body{margin:5% auto;font:18px/1.5 system-ui;background:#0b1826;color:#dae6f2;max-width:850px}small{color:#6ee9d3}input,textarea,select,button{padding:7px;background:#233647;color:white;border:1px solid #5f748b;margin:6px;font:inherit}label{display:block}button{cursor:pointer}button:last-child{background:#3a6864}li{cursor:pointer}main{padding:20px 25px;border:1px solid #36515f;border-radius:12px}</style><small>ASTRA APPLY &nbsp; / &nbsp; DISCONNECTED DEMO</small><h1>Sample Analyst</h1><main></main><script>('+render.toString()+')('+data+')</script>';
+ return '<!doctype html><meta charset=utf-8><title>Crew Apply • Offline</title><style>body{margin:5% auto;font:18px/1.5 system-ui;background:#0b1826;color:#dae6f2;max-width:850px}small{color:#6ee9d3}input,textarea,select,button{padding:7px;background:#233647;color:white;border:1px solid #5f748b;margin:6px;font:inherit}label{display:block}button{cursor:pointer}button:last-child{background:#3a6864}li{cursor:pointer}main{padding:20px 25px;border:1px solid #36515f;border-radius:12px}</style><small>ASTRA APPLY &nbsp; / &nbsp; DISCONNECTED DEMO</small><h1>Sample Analyst</h1><main></main><script>('+render.toString()+')('+data+')</script>';
 }
 function render({kind,test}){
  const wd=kind==='Workday', data={},root=document.querySelector('main');

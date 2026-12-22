@@ -1,5 +1,5 @@
 interface:
-  display_name: "Astra Apply"
+  display_name: "Crew Apply"
   short_description: "Find, prepare and track applications on this PC"
   brand_color: "#6FE7C4"
   default_prompt: "Use $job-agent to find new jobs, rank them and prepare my shortlist without submitting."

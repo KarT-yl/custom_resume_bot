@@ -74,7 +74,7 @@ def archive(key):
         tokens={'TITLE':escape(data['title']),'COUNT':str(len(cards)),'CARDS':'\n'.join(cards),
                 'DATE':datetime.fromtimestamp(data['created']).strftime('%B %d, %Y')}
         z.writestr('Start here.html',re.sub(r'@@(\w+)@@',lambda m:tokens[m.group(1)],html))
-    return 'Astra-Apply-'+key+'.zip',out.getvalue()
+    return 'Crew-Apply-'+key+'.zip',out.getvalue()
 
 def card(n,j,links):
     posting=''

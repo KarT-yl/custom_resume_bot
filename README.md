@@ -1,4 +1,4 @@
-# Astra Apply
+# Crew Apply
 
 This is a reconstructed December 20, 2026 baseline for two Windows Codex skills. No original Git snapshot was available. The public copy uses fictional examples and excludes the candidate profile, Word master, application history and credentials.
 
@@ -8,7 +8,7 @@ This is a reconstructed December 20, 2026 baseline for two Windows Codex skills.
 2. Copy the contents of resume-agent into %USERPROFILE%\.codex\skills\resume-agent. Preserve any existing private assets. If CODEX_HOME is set, use its skills folder instead.
 3. Run "outputs/Astra Apply/integration/install.py" with bundled Python to install job-agent. It updates the job-agent skill and points it at this checkout. Reinstall after moving the checkout.
 4. In the installed resume-agent/assets folder, supply base.docx and copy [candidate.example.json](outputs/Astra%20Apply/candidate.example.json) to candidate.local.json. Replace every sample fact with verified information. Use the lowercase SHA-256 of base.docx for master_sha256. Keep both files outside Git.
-5. Open "outputs/Open Astra Apply.cmd", configure the profile, search preferences and saved answers, then review the first document package before authorizing any submissions. The default database lives under %LOCALAPPDATA%\AstraApply. ASTRA_DATA selects a test workspace and disables private document generation.
+5. Open "outputs/Open Crew Apply.cmd", configure the profile, search preferences and saved answers, then review the first document package before authorizing any submissions. The default database lives under %LOCALAPPDATA%\AstraApply. ASTRA_DATA selects a test workspace and disables private document generation.
 
 ## Template requirements
 

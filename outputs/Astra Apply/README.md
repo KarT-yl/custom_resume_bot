@@ -1,4 +1,4 @@
-# Astra Apply
+# Crew Apply
 
 A local Windows dashboard and Codex skill for a personal job search.
 
@@ -6,9 +6,9 @@ A local Windows dashboard and Codex skill for a personal job search.
 
 ## Start here
 
-Double-click [Open Astra Apply.cmd](../Open%20Astra%20Apply.cmd) in the outputs folder. It opens the running copy or starts a new one. The browser connects to this PC only. Closing a tab leaves the server available. Use **Search settings → Quit Astra Apply** to stop it. Opening the launcher again restores the same workspace.
+Double-click [Open Crew Apply.cmd](../Open%20Crew%20Apply.cmd) in the outputs folder. It opens the running copy or starts a new one. The browser connects to this PC only. Closing a tab leaves the server available. Use **Search settings → Quit Crew Apply** to stop it. Opening the launcher again restores the same workspace.
 
-- **Find jobs** runs a standard or expanded search. Choose **Find jobs only** or prepare up to 30 document packages. Select **New listings only** for roles Astra has never recorded. A source can return fewer matches. Some feeds reuse recent results.
+- **Find jobs** runs a standard or expanded search. Choose **Find jobs only** or prepare up to 30 document packages. Select **New listings only** for roles Crew Apply has never recorded. A source can return fewer matches. Some feeds reuse recent results.
 - **Discover** ranks jobs and lets you filter by date, location mode, source, pay, and fit. Use **All jobs** to see stored listings outside your preferences. The score measures text and preference overlap. Check the full description, eligibility and location before deciding.
 - **Add jobs** imports one or more links, a full posting, or a saved job alert. **More sources** opens searches on additional sites. For LinkedIn and Indeed, use an employer URL, a pasted posting, or a saved alert email. A link-only lead needs a description. Use **Link employer page** to associate a verified employer posting with the same role.
 - **Prepare files** builds a one-page resume and a one-page cover letter with Word and saves PDFs. **Download package** exports the four files for one version. Your final resume copies also go to [Documents › Customized Resumes](../../../../../Customized%20Resumes). A deliberate rebuild keeps earlier versions.
@@ -47,8 +47,8 @@ Open **Submission controls** from the lock button and choose **Test Workday offl
 
 1. Public inspection verifies the selected posting and its job-specific Apply link. The questions inside an account are still unknown. Inspecting or preparing a role never opens the Workday wizard. Rehearsing a Workday entry uses sample pages.
 2. After a direct request to apply to specific jobs, Codex checks your plan. A visible Edge session starts for each supported role. Starting an application or continuing a step can create an employer draft.
-3. If the employer requests sign-in or a personal response, a separate Astra window offers **Show employer tab**, **Resume Astra** and **Stop**. Complete that step yourself on the employer page, leave the navigation and final button to Astra and choose Resume. Each pause lasts up to 3 minutes 45 seconds. Closing the control window stops the run. The temporary browser session is discarded on exit.
-4. Astra uses saved contact details, repeated employment and education records, job-specific PDFs and known answers. It checks each step for changes, validation, unsafe instructions and employer restrictions. Multiple pages require distinct steps, a review page, the expected job title, your email and the names of the uploaded documents.
+3. If the employer requests sign-in or a personal response, a separate Crew Apply window offers **Show employer tab**, **Resume Crew Apply** and **Stop**. Complete that step yourself on the employer page, leave the navigation and final button to Crew Apply and choose Resume. Each pause lasts up to 3 minutes 45 seconds. Closing the control window stops the run. The temporary browser session is discarded on exit.
+4. Crew Apply uses saved contact details, repeated employment and education records, job-specific PDFs and known answers. It checks each step for changes, validation, unsafe instructions and employer restrictions. Multiple pages require distinct steps, a review page, the expected job title, your email and the names of the uploaded documents.
 5. Unknown controls, required personal attestations tied to submission and uncertain identity lead to review. A possible saved draft is not a receipt. Check **Notes & history** for the attempt. An unclear result after a final click is marked uncertain and locked against another attempt until verified.
 
 The implementation is local and uses the existing Edge and Python runtime. Design references include [Autofill Jobs](https://github.com/andrewmillercode/Autofill-Jobs/blob/a82a3165856ff461f8fd8f97811695636e11215e/src/public/contentScripts/workday.js) for step and field recognition, [ApplyPilot](https://github.com/iknalos/ApplyPilot/blob/0940d1d54e053f38273cff730b24ef379b8354d9/agent/apply_agent.py) for page-by-page navigation and [atsfill’s Workday notes](https://shbernal.github.io/atsfill/adapters/workday/) for form variations. No external agent, password store or API key is required for form handling.
@@ -57,19 +57,19 @@ The implementation is local and uses the existing Edge and Python runtime. Desig
 
 Public feeds cover Greenhouse, Lever, Ashby, SmartRecruiters including SAP, selected Workday career boards, HiringCafe, Himalayas, Jobicy and Remotive. A source count includes individual employer boards. Results depend on current listings, configured filters, available pages and service limits. A search does not cover every employer. The source panel shows recent checks and errors.
 
-- [HiringCafe’s public connector](https://hiringcafe.com/documentation/hiringcafe-claude-connector) receives job search filters and posting IDs. Astra expands a search summary before preparing files. Use **Read full posting** to check it immediately.
+- [HiringCafe’s public connector](https://hiringcafe.com/documentation/hiringcafe-claude-connector) receives job search filters and posting IDs. Crew Apply expands a search summary before preparing files. Use **Read full posting** to check it immediately.
 - [Himalayas](https://himalayas.app/api) provides public remote listings and individual status checks. Job links preserve source attribution. Jobicy and Remotive links open the source posting.
 - LinkedIn and Indeed search links open in your browser. Job alert import recognizes direct job URLs in .eml files and ignores generic email tracking redirects. It does not sign in or follow email instructions.
 - Supported single-page and multi-page forms can be attempted after specific authorization. Employer-specific variations can require direct review. Sign-in, verification, personal consent and assessments stay with you. The dashboard has no submit endpoint. A simulated pass cannot guarantee a live employer will accept a submission.
-- The Gmail button can use a separate Google desktop OAuth client if you choose to connect one. Codex can use its existing Gmail connection without that setup. Neither path grants Astra a send or delete workflow. The local dashboard stores only matched metadata and short snippets, plus any emails you explicitly import.
+- The Gmail button can use a separate Google desktop OAuth client if you choose to connect one. Codex can use its existing Gmail connection without that setup. Neither path grants Crew Apply a send or delete workflow. The local dashboard stores only matched metadata and short snippets, plus any emails you explicitly import.
 - Refresh while open defaults to **Manual only**. Selecting an interval affects discovery while the local server runs. There is no Windows startup task or recurring application submission. Mobile alerts are outside this build.
 
 ## Security checks
 
-Astra checks job content, imported messages and public forms locally. **Needs attention** shows held jobs. The inbox has a **Security review** tab for held messages. A flagged posting is excluded from automatic preparation. A flagged form blocks the application, even if the documents were prepared earlier. Other jobs can continue.
+Crew Apply checks job content, imported messages and public forms locally. **Needs attention** shows held jobs. The inbox has a **Security review** tab for held messages. A flagged posting is excluded from automatic preparation. A flagged form blocks the application, even if the documents were prepared earlier. Other jobs can continue.
 
 - Text checks look for instructions aimed at an assistant, attempts to obtain private information, some concealed or encoded text and requests for personal responses. The form reader checks the page before filling and again before any authorized final click. Visible verification steps, sign-in fields and a form action pointing to another origin pause the workflow before entry. The local scanner has no network or application tools.
-- Employer AI restrictions, personal attestations and requests to disclose AI assistance require direct review. Interview-only restrictions are shown separately. Always review the original terms. Astra does not try to bypass employer restrictions, identity checks or bot challenges.
+- Employer AI restrictions, personal attestations and requests to disclose AI assistance require direct review. Interview-only restrictions are shown separately. Always review the original terms. Crew Apply does not try to bypass employer restrictions, identity checks or bot challenges.
 - Copied research requests use a local numeric reference. A job description, email or page cannot grant submission permission. The dashboard cannot submit applications. A CLI submission still needs a specific authorization, an unchanged plan, a current form inspection and complete answers.
 - If a job is held, verify the source directly. You can refresh a corrected posting and inspect it again. Do not remove an employer’s instructions to clear a warning. A held email cannot advance an application. For unflagged messages, the tracker can mark a confirmed application as an interview when the subject or excerpt matches. Check that sender and invitation directly.
 

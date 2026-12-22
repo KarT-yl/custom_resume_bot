@@ -1,4 +1,4 @@
-# Astra Apply 2 • Application workflow tests
+# Crew Apply 2 • Application workflow tests
 
 December 20, 2026 · Local Windows installation · Microsoft Edge
 
@@ -6,7 +6,7 @@ December 20, 2026 · Local Windows installation · Microsoft Edge
 
 ## Try it locally
 
-Open [Astra Apply](http://127.0.0.1:48771/) and choose **Submissions locked → Test Workday offline**. In Codex, type `$job-agent Run the Workday simulation only`. Both routes use a disconnected browser and fictional data. Open [Profile & answers](http://127.0.0.1:48771/#profile) to review your own saved records.
+Open [Crew Apply](http://127.0.0.1:48771/) and choose **Submissions locked → Test Workday offline**. In Codex, type `$job-agent Run the Workday simulation only`. Both routes use a disconnected browser and fictional data. Open [Profile & answers](http://127.0.0.1:48771/#profile) to review your own saved records.
 
 | Workday example | Verified result |
 |---|---|

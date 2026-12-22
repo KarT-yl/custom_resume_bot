@@ -438,9 +438,9 @@ class Dashboard(Isolated):
         value=json.loads(payload) if 'json' in r.getheader('Content-Type') else payload
         return r.status,value
     def test_dashboard_boundary(self):
-        self.assertEqual(self.request('/health')[1]['app'],'Astra Apply')
+        self.assertEqual(self.request('/health')[1]['app'],'Crew Apply')
         self.assertEqual(self.request('/api/state')[0],200)
-        self.assertIn(b'Astra Apply',self.request('/')[1])
+        self.assertIn(b'Crew Apply',self.request('/')[1])
         for h in [{'Origin':'https://other.example'},{'Host':'other.example'},{'Sec-Fetch-Site':'cross-site'},{'X-Astra':''}]:
             self.assertEqual(self.request('/api/state',headers=h)[0],403)
         self.assertEqual(self.request('/../core.py')[0],404)

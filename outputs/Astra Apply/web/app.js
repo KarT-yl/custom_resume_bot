@@ -65,7 +65,7 @@ function sidebar(){
  const d=state.data,J=d.jobs,p=d.profile;
  let num={saved:J.filter(j=>j.saved&&j.stage!=='archived').length,attention:J.filter(needsAttention).length,inbox:d.mail.filter(m=>!m.reviewed).length}
  const nav=v=>`<button class="nav ${state.view===v?'current':''}" data-a="go" data-v="${v}">${icon(views[v][1],18)}<span>${views[v][0]}</span>${num[v]?`<small>${num[v]}</small>`:''}</button>`;
- $('#sidebar').innerHTML=`<button class="logotype" data-a="go" data-v="overview"><img src="/logo.svg" alt=""><span>Astra <b>Apply</b></span></button>
+ $('#sidebar').innerHTML=`<button class="logotype" data-a="go" data-v="overview"><img src="/logo.svg" alt=""><span>Crew Apply <b>Apply</b></span></button>
  <div class="navgroup"><label>WORKSPACE</label>${['overview','discover','saved','applications','attention'].map(nav).join('')}</div>
  <div class="navgroup"><label>LIBRARY</label>${['files','inbox','companies','analytics'].map(nav).join('')}</div>
  <div class="navgroup bottom"><label>ACCOUNT</label>${nav('profile')}${nav('settings')}</div>
@@ -244,7 +244,7 @@ function jobForm(d){
  const questions=scan.fields.filter((x,i,a)=>a.findIndex(y=>y.label===x.label)===i);
  return `<div class="info">${icon('LockKeyhole')}<div><strong>Local preparation only</strong><p>${scan.known?'These fields come from the public listing. Additional steps may appear.':'These are standard fields. This employer’s full form hasn’t been verified.'}</p></div></div>
  ${j.issue?`<div class="warn">${e(j.issue)}</div>`:''}
- ${r.workdayEntry?'<div class="info"><div><strong>Workday application</strong><p>After you authorize this role in Codex, Astra can open the employer’s form and check each page. Sign in yourself if prompted, then return to the Astra tab. Saving a step may create an employer draft.</p></div></div>':''}
+ ${r.workdayEntry?'<div class="info"><div><strong>Workday application</strong><p>After you authorize this role in Codex, Crew Apply can open the employer’s form and check each page. Sign in yourself if prompted, then return to the Crew Apply tab. Saving a step may create an employer draft.</p></div></div>':''}
  ${r.inspection?`<p class="hint">${e(r.inspection)}</p>`:''}
  ${r.blockers.length?`<h4>Before applying</h4><ul>${r.blockers.map(b=>`<li>${e(b)}</li>`).join('')}</ul>`:''}
  <div class="sectionTitle"><h4>Application answers</h4><div class="buttons">${r.canRehearse?button(r.workdayEntry?'Try sample Workday flow':'Rehearse offline','rehearse','FlaskConical','small'):''}${j.binding?button('Inspect fields','inspect','ScanSearch','small'):''}</div></div>
@@ -304,7 +304,7 @@ function historyRow(section,row={}){
 }
 function historyBlock(section,rows){
  const jobs=section==='experience';
- return formBlock(jobs?'Employment history':'Education history',`<div class="full" id="${section}Rows">${(rows||[]).map(x=>historyRow(section,x)).join('')}</div>${button(jobs?'Add job':'Add school','plusHistory','Plus','','data-v="'+section+'"')}`,jobs?'Most recent first. Astra uses these entries for repeatable employer forms. Leave an unknown date blank.':'Use only confirmed dates. Save the profile after editing.')
+ return formBlock(jobs?'Employment history':'Education history',`<div class="full" id="${section}Rows">${(rows||[]).map(x=>historyRow(section,x)).join('')}</div>${button(jobs?'Add job':'Add school','plusHistory','Plus','','data-v="'+section+'"')}`,jobs?'Most recent first. Crew Apply uses these entries for repeatable employer forms. Leave an unknown date blank.':'Use only confirmed dates. Save the profile after editing.')
 }
 function stepList(steps){
  return steps?.length?`<ol class="stepList">${steps.map(s=>`<li><strong>${e(s.title)}</strong><span>${s.filled?e(s.filled)+' filled':s.fields?'No automatic answers':'No input fields'}</span></li>`).join('')}</ol>`:''
@@ -334,7 +334,7 @@ function settingsPage(){
  ${formBlock('Job filters',toggle('remote','Include remote roles',p.remote)+toggle('us_only','Limit remote search to US or worldwide',p.us_only)+toggle('includeRemoteUnknown','Include remote roles with unclear location',p.includeRemoteUnknown)+toggle('senior','Include senior roles',p.senior)+toggle('stretch','Include roles above target experience',p.stretch)+toggle('simpleForms','HiringCafe · simple forms only',p.simpleForms)+toggle('fulltime','Prefer full-time roles',p.fulltime)+field('minSalary','Salary floor (USD)',p.minSalary,'type=number min=0 max=10000000')+field('maxYears','Target experience (years)',p.maxYears,'type=number min=0 max=50')+field('minScore','Minimum fit score',p.minScore,'type=number min=0 max=99')+choice('fresh','Published within',p.fresh,[[0,'Up to 180 days'],[1,'1 hour'],[6,'6 hours'],[12,'12 hours'],[24,'24 hours'],[48,'48 hours'],[72,'72 hours'],[168,'7 days'],[720,'30 days']]),'Unknown salaries stay visible. The salary filter in Discover shows only published pay.')}
  ${formBlock('Run preferences',field('maxBatch','Maximum per authorized batch',p.maxBatch,'type=number min=1 max=100 required')+choice('interval','Refresh listings while open',p.interval,[[0,'Manual only'],[1,'Hourly'],[3,'Every 3 hours'],[6,'Every 6 hours'],[12,'Every 12 hours'],[24,'Daily']]),'Refresh only discovers jobs while the local server runs. Applications always require a specific instruction in Codex.')}
  ${saveRow('Save settings')}
- <div class="panel sideNote"><strong>Local workspace</strong><p>Data is stored under %LOCALAPPDATA%\\AstraApply. Anyone using your Windows account can open it. Quit to stop the local server.</p>${button('Quit Astra Apply','quit','LogOut','small')}</div>
+ <div class="panel sideNote"><strong>Local workspace</strong><p>Data is stored under %LOCALAPPDATA%\\AstraApply. Anyone using your Windows account can open it. Quit to stop the local server.</p>${button('Quit Crew Apply','quit','LogOut','small')}</div>
  </div></form>`
 }
 
@@ -367,7 +367,7 @@ function inboxPage(){
 }
 function render(){
  const v=state.view;if(!state.data)return;
- document.title='Astra Apply · '+views[v][0];sidebar();
+ document.title='Crew Apply · '+views[v][0];sidebar();
  main.innerHTML=({overview,discover:jobsPage,saved:jobsPage,attention:jobsPage,applications:jobsPage,files:vault,inbox:inboxPage,settings:settingsPage,profile:profilePage,companies,analytics})[v]();
  syncChecks()
 }
@@ -413,13 +413,13 @@ function scanDialog(){
  <div class="radioCards"><label><input name="depth" type="radio" value="normal" checked><span><strong>Standard search</strong><small>Core employers, SAP, HiringCafe, local Workday listings and remote feeds</small></span></label>
  <label><input name="depth" type="radio" value="deep"><span><strong>Expanded search</strong><small>More employers, additional Workday results and deeper searches</small></span></label></div>
  <div class="fields">${choice('prepare','Prepare matched applications',0,[[0,'Find jobs only'],[1,'Top match'],[5,'Up to 5 packages'],[10,'Up to 10 packages'],[15,'Up to 15 packages'],[30,'Up to 30 packages']])}${choice('freshness','Choose from',0,[[0,'This search'],[1,'New listings only']])}</div>
- <p class="hint">Each package includes a tailored resume and cover letter in Word and PDF. Astra skips duplicates and flags unknown answers. Nothing is submitted.</p>
+ <p class="hint">Each package includes a tailored resume and cover letter in Word and PDF. Crew Apply skips duplicates and flags unknown answers. Nothing is submitted.</p>
  <div class="between">${smallButton('Change settings','go','data-v="settings"')}<button class="btn primary">${icon('Search',16)}Start search</button></div></form>`)
 }
 function addDialog(tab='links',item=null){
  const linkTab=tab==='links';
  const chooser=tabs([['links','Paste links'],['manual','Paste description'],['alert','Job alert']],tab,'addTab');
- if(tab==='alert')return modal('Add jobs',chooser+`<form id="alertForm"><p>Choose an .eml job alert. Astra reads it locally and shows the job links before importing anything.</p><label class="field"><span>Saved job alert · up to 2 MB</span><input type="file" name="eml" required accept=".eml,message/rfc822"></label><p class="hint">Recognizes direct LinkedIn, Indeed, HiringCafe and supported employer links. Tracking redirects are skipped.</p>${saveRow('Read job alert')}</form>`);
+ if(tab==='alert')return modal('Add jobs',chooser+`<form id="alertForm"><p>Choose an .eml job alert. Crew Apply reads it locally and shows the job links before importing anything.</p><label class="field"><span>Saved job alert · up to 2 MB</span><input type="file" name="eml" required accept=".eml,message/rfc822"></label><p class="hint">Recognizes direct LinkedIn, Indeed, HiringCafe and supported employer links. Tracking redirects are skipped.</p>${saveRow('Read job alert')}</form>`);
  modal('Add jobs',chooser+
  `<form id="${linkTab?'linksForm':'manualForm'}">${linkTab?area('urls','Employer links · one per line','',6,'placeholder="https://job-boards.greenhouse.io/…&#10;https://jobs.sap.com/…" required autofocus')+`<p class="hint">HiringCafe job links are supported. For Indeed and LinkedIn, use the employer URL or paste the description. Each link is checked for duplicates.</p>`:`<div class="fields">${field('company','Company','','required autofocus')}${field('title','Job title','','required')}${field('location','Location or remote')}${field('ref','Job reference')}${field('url','Original link','','type=url')}${field('posted','Posting date','','type=date')}${area('description','Full job description','',7,'required minlength=30')}</div>`}
  <div class="between">${smallButton('Browse job sites','links')}<button class="btn primary">${icon('Plus',17)}Import jobs</button></div></form>`)
@@ -451,10 +451,10 @@ function refreshSites(){
  $('#outsideSites').innerHTML=sites.map(([k,url])=>link(k,url)).join('')
 }
 function mailOptions(){
- modal('Gmail options',`<h3>Use your Codex connection</h3><p>Ask Codex to check your connected Gmail for tracked roles. This uses your existing connection without storing Gmail credentials in Astra.</p>${button('Copy inbox request','mailPrompt','Copy')}
+ modal('Gmail options',`<h3>Use your Codex connection</h3><p>Ask Codex to check your connected Gmail for tracked roles. This uses your existing connection without storing Gmail credentials in Crew Apply.</p>${button('Copy inbox request','mailPrompt','Copy')}
  <hr><h3>Direct Gmail sync</h3><p>For on-demand sync here, choose a Google desktop OAuth client JSON with Gmail API enabled. Google will ask for read-only access in your browser. The refresh token is protected by Windows on this PC.</p>
  ${state.data.gmail?button('Remove local connection','disconnect','Unplug'):`<form id="connectForm"><input type="file" name="file" required accept=".json">${saveRow('Connect Gmail')}</form>`}
- <p class="hint">Astra stores the subject, sender, date and a short excerpt for matching applications. Removing a connection deletes the local token. To revoke access, visit your Google account.</p>`)
+ <p class="hint">Crew Apply stores the subject, sender, date and a short excerpt for matching applications. Removing a connection deletes the local token. To revoke access, visit your Google account.</p>`)
 }
 async function reviewBatch(ids){
  if(!ids.length)return;
@@ -508,7 +508,7 @@ async function handle(el){
   case 'clear':s.chosen.clear();return results();
   case 'reviewOne':return reviewBatch([id]);
   case 'reviewBatch':return reviewBatch([...s.chosen]);
-  case 'copyIds':return copy('Astra Apply job IDs: '+s.batchIds.join(', '));
+  case 'copyIds':return copy('Crew Apply job IDs: '+s.batchIds.join(', '));
   case 'batchPrepare':return start('prepare',{ids:[...s.chosen]});
   case 'batchArchive':case 'batchSave':{
     const op=a==='batchArchive'?'archive':'save';
@@ -516,7 +516,7 @@ async function handle(el){
     const r=await api('batch',{ids:[...s.chosen],op});s.chosen.clear();await load();return toast(r.count+' jobs updated')}
   case 'prepare':case 'rebuild':return start('prepare',{ids:[id],force:a==='rebuild'});
   case 'rehearse':case 'inspect':case 'refresh':return start(a,{ids:[id]});
-  case 'attach':return modal('Link employer page',`<form id="attachForm"><p>Use the employer’s posting for ${e(j.role)} at ${e(j.company)}. Astra checks the company and title before linking it to this job.</p>${field('url','Employer posting URL','','required type=url autofocus')}<p class="hint">Check the location and requisition. A newer job description may require updated documents.</p>${saveRow('Verify and link')}</form>`);
+  case 'attach':return modal('Link employer page',`<form id="attachForm"><p>Use the employer’s posting for ${e(j.role)} at ${e(j.company)}. Crew Apply checks the company and title before linking it to this job.</p>${field('url','Employer posting URL','','required type=url autofocus')}<p class="hint">Check the location and requisition. A newer job description may require updated documents.</p>${saveRow('Verify and link')}</form>`);
   case 'stop':await api('stop',{id});return toast('Stopping after current work');
   case 'task':return taskDetails(await api('task/'+id));
   case 'scan':return scanDialog();
@@ -542,18 +542,18 @@ async function handle(el){
   case 'removeAnswer':return el.closest('.answerRow').remove();
   case 'gmail':return d.gmail?start('gmail'):mailOptions();
   case 'mailOptions':return mailOptions();
-  case 'mailPrompt':return copy('$job-agent Sync recent Gmail activity for my tracked Astra Apply jobs. Read only. Do not send any messages.');
+  case 'mailPrompt':return copy('$job-agent Sync recent Gmail activity for my tracked Crew Apply jobs. Read only. Do not send any messages.');
   case 'disconnect':if(confirm('Remove the Gmail token from this PC?')){await api('disconnect',{confirm:'disconnect'});close();await load()}return;
   case 'importEmail':return modal('Import an email',`<form id="emailForm"><label class="field">Choose an .eml file (up to 2 MB)<input name="eml" type="file" accept=".eml"></label><p>Or paste the email details below.</p>${field('sender','Sender')}${field('subject','Subject')}${area('snippet','Excerpt','',5)}${saveRow('Import message')}</form>`);
   case 'mailDetail':{
     const m=d.mail.find(x=>x.id===key);
     if(m.category==='security')return modal('Security review',`<div class="warn">${icon('ShieldCheck',18)}<div>${e(m.snippet)}</div></div><form id="reviewForm"><input type="hidden" name="key" value="${key}"><input type="hidden" name="job" value="${m.job||''}"><button class="btn">Mark reviewed</button></form>`);
     return modal('Application message',`<h3>${e(m.subject)}</h3><p>${e(m.sender)} · ${date(m.ts,true)}</p><p class="longtext">${e(m.snippet)}</p><form id="reviewForm"><input type="hidden" name="key" value="${key}">${choice('job','Link to job',m.job||'',[['','Unassigned'],...d.jobs.map(j=>[j.id,j.company+' · '+j.role])])}${['interview','offer','rejected'].includes(m.category)?toggle('accept','Change application stage to '+m.category,false):''}${saveRow('Mark reviewed')}</form>`)}
-  case 'lock':return modal('Submission controls',`<div class="info">${icon('LockKeyhole')}<div><strong>Live submissions are locked here.</strong><p>Search, import, prepare files and check answers without sending an application. To authorize a batch, tell Codex which jobs to apply for. A command covers those jobs once. Unknown mandatory answers and verification steps pause that role.</p></div></div><h3>Content checks</h3><p>Astra treats job descriptions, forms and mail as untrusted content. It checks for hidden instructions, attempts to obtain private data, employer AI restrictions and personal response requirements. Suspicious material goes to review. Verification challenges stay with the employer.</p><p>Run a disconnected test with a fictional profile and sample attachments. The Workday test covers five pages, including job history, follow-up questions and final review.</p>`,'',button('Test Workday offline','trialWorkday','FlaskConical')+button('Test offline','trial','FlaskConical','primary'));
+  case 'lock':return modal('Submission controls',`<div class="info">${icon('LockKeyhole')}<div><strong>Live submissions are locked here.</strong><p>Search, import, prepare files and check answers without sending an application. To authorize a batch, tell Codex which jobs to apply for. A command covers those jobs once. Unknown mandatory answers and verification steps pause that role.</p></div></div><h3>Content checks</h3><p>Crew Apply treats job descriptions, forms and mail as untrusted content. It checks for hidden instructions, attempts to obtain private data, employer AI restrictions and personal response requirements. Suspicious material goes to review. Verification challenges stay with the employer.</p><p>Run a disconnected test with a fictional profile and sample attachments. The Workday test covers five pages, including job history, follow-up questions and final review.</p>`,'',button('Test Workday offline','trialWorkday','FlaskConical')+button('Test offline','trial','FlaskConical','primary'));
   case 'trialWorkday':return start('trial',{site:'Workday'});
   case 'trial':return start('trial');
-  case 'help':return modal('Using Astra Apply',`<ol><li>Complete <b>Profile & answers</b> and set your search preferences.</li><li>Use <b>Find jobs</b> for discovery, or <b>Add jobs</b> for links and pasted descriptions.</li><li>Open a role to see its match details. Select jobs in Discover and choose <b>Prepare files</b>.</li><li>Check the application answers and documents. Copy the selected IDs into Codex and give an explicit instruction if you’re ready to apply.</li><li>Check <b>Needs attention</b> for missing details and uncertain confirmations. Use <b>Notes & history</b> to record any application you submit yourself.</li></ol><p>Use Ctrl K to search. Close this window to keep the server open or quit from Search settings.</p>`,'',button('Submission controls','lock','ShieldCheck')+button('Get started','go','ArrowRight','primary','data-v="discover"'));
-  case 'quit':if(confirm('Stop the local dashboard? Reopen it from the launcher anytime.')){await api('shutdown',{});document.body.innerHTML='<main class="splash">Astra Apply has stopped. You can close this window.</main>'}return;
+  case 'help':return modal('Using Crew Apply',`<ol><li>Complete <b>Profile & answers</b> and set your search preferences.</li><li>Use <b>Find jobs</b> for discovery, or <b>Add jobs</b> for links and pasted descriptions.</li><li>Open a role to see its match details. Select jobs in Discover and choose <b>Prepare files</b>.</li><li>Check the application answers and documents. Copy the selected IDs into Codex and give an explicit instruction if you’re ready to apply.</li><li>Check <b>Needs attention</b> for missing details and uncertain confirmations. Use <b>Notes & history</b> to record any application you submit yourself.</li></ol><p>Use Ctrl K to search. Close this window to keep the server open or quit from Search settings.</p>`,'',button('Submission controls','lock','ShieldCheck')+button('Get started','go','ArrowRight','primary','data-v="discover"'));
+  case 'quit':if(confirm('Stop the local dashboard? Reopen it from the launcher anytime.')){await api('shutdown',{});document.body.innerHTML='<main class="splash">Crew Apply has stopped. You can close this window.</main>'}return;
  }
 }
 
