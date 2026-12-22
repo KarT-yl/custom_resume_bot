@@ -1,0 +1,38 @@
+# Changelog
+
+## 22 December 2026
+
+**New**
+- Shared agent folder: Claude Code and Codex follow one set of rules, saved answers, notes and log.
+- Handoff files so a new session or the other agent can continue a run safely.
+- Helper scripts that screen employers' public job boards and list each form's required questions.
+- `--skip-input` option: an app-driven run stops at a personal step without waiting for input.
+- Renamed from Astra Apply to Crew Apply.
+
+**Fixed**
+- Ashby: resume uploads to Ashby's signed storage are recognised, and a form that re-renders is still matched to the inspected one.
+- Required-field detection reads the question's own heading, including markers added by CSS.
+- Workday: waits for the real first step and stops if Workday returns to the posting.
+- Submission confirmation matching is stricter.
+- Safety filter, eligibility, search and engineer-title fixes, with regression tests.
+
+**Rules**
+- Fit comes before volume, with a 50 percent threshold for stretch roles.
+- Target roles moved toward solutions consulting, product and go-to-market.
+- One agent applies at a time.
+
+## 21 December 2026
+
+**Fixed**
+- Work-authorization answers: only complete US questions are answered automatically. Unclear ones go to the owner.
+- Real bans on AI-written applications are held. Postings that only mention AI are not.
+- Search runs several titles across scans, retries failures and reads Workday and country-wide locations correctly.
+- The skills line fills up with the master's skills instead of stopping at about ten, including for implementation roles.
+
+**Learned**
+- Browser form filling confirmed far more reliably than automatic submit, so it became the default.
+- Never send a batch before checking the first result.
+
+## 20 December 2026
+
+- Reconstructed baseline: dashboard, job and resume agents, browser engine, tests and tour sources.

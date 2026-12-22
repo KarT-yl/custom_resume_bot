@@ -134,6 +134,7 @@ async function run(env){
   return xs;
  }
  async function human(reason){
+  if(p.skipInput){result.privateStep=true;return false}
   if(!live||manualCount++>=4)return false;
   result.privateStep=true;
   const ok=await handoff(page,p,reason);
@@ -151,7 +152,7 @@ async function run(env){
   if(demo&&!entry)throw Error('Sample application link was not detected.');
   result.entry=entry;
   result.fields=entry?[]:exposed(xs);
-  if(live&&((p.entry||'')!==entry||!sameForm(p.expectedFields,result.fields)))throw Error('The public form changed. Inspect the current questions before entering details.');
+  if(live&&((p.entry||'')!==entry||!sameForm(p.expectedFields,result.fields,kind==='Ashby')))throw Error('The public form changed. Inspect the current questions before entering details.');
   if(inspect) {
    result.status=(workday?entry:xs.length)?'inspected':'attention';
    result.detail=entry?'Verified the Workday job and its application link. Sign-in and later steps are checked during an authorized run.':
@@ -164,7 +165,9 @@ async function run(env){
    result.draft=true;
    const response=await page.goto(entry,{waitUntil:'domcontentloaded',timeout:25000});
    if(!response?.ok())throw Error('The employer did not open the application.');
-   await page.locator('a[href*="applyManually"],button,input,main').first().waitFor({state:'attached',timeout:7000}).catch(()=>{});
+   const startStep=page.locator('[data-automation-id="progressBarActiveStep"]:visible,[aria-current="step"]:visible,input[type=password]:visible,input[autocomplete="one-time-code"]:visible')
+    .or(page.getByRole('button',{name:/^apply manually$/i})).or(page.getByRole('link',{name:/^apply manually$/i}));
+   await startStep.first().waitFor({state:'visible',timeout:12000}).catch(()=>{});
    await wait();
    for(let n=0;n<3;n++){
     const content=await body();
@@ -173,12 +176,9 @@ async function run(env){
      continue;
     }
     await verifyPage();
-    if(workday&&await workdayEntry(page,p,validUrl)===entry){
-     const back=await page.goto(entry,{waitUntil:'domcontentloaded',timeout:25000});
-     if(!back?.ok())throw Error('Check the application after sign-in.');
-     await wait();continue;
-    }
     const manual=page.getByRole('button',{name:/^apply manually$/i}).or(page.getByRole('link',{name:/^apply manually$/i}));
+    if(!await manual.count()&&await workdayEntry(page,p,validUrl)===entry)
+     throw Error('Workday returned to the posting. Check the application status before continuing.');
     if(await manual.count()!==1)break;
     if(!await manual.evaluate(el=>el.tagName==='A'||!el.form||el.type==='button'))throw Error('Check the application start control.');
     if(await manual.evaluate(el=>el.tagName==='A')&&!validUrl(await manual.evaluate(el=>el.href),p.job))throw Error('Check the employer application link.');
@@ -241,7 +241,15 @@ async function run(env){
    if(accepts.length&&!accepts.some(v=>[file.mimeType,path.extname(file.name).toLowerCase(),'*/*',file.mimeType.split('/')[0]+'/*'].includes(v)))throw Error('This employer requires a different attachment format. Review the document.');
    if(attachments.has(a.key))throw Error('Review the duplicate attachment field.');
    if(await el.evaluate(e=>!!e.files?.length))throw Error('Check the existing attachment.');
-   await el.setInputFiles(file);
+   if(live&&kind==='Ashby'){
+    env.upload.active=true;
+    env.upload.buffer=file.buffer;
+    env.upload.accepted=false;
+    try{
+     await el.setInputFiles(file);
+     await waitForAttachment(page,env.upload,file.name);
+    }finally{env.upload.active=false;delete env.upload.buffer}
+   }else await el.setInputFiles(file);
    const kept=await el.evaluate((e,n)=>e.files?.length===1&&e.files[0].name===n.name&&e.files[0].type===n.type&&e.files[0].size===n.size,{name:file.name,type:file.mimeType,size:file.buffer.length}).catch(()=>false);
    if(!kept&&!await page.getByText(file.name,{exact:true}).count())throw Error('Could not confirm the attachment.');
    attachments.add(a.key);return true;
@@ -403,6 +411,7 @@ async function run(env){
   const current=await verifyPage();
   if(!sameForm(exposed(current),exposed(xs))||title!==await stage(page))throw Error('The form changed at final review.');
   if(await final().evaluate(b=>b.matches('a[href]')||b.form?.target==='_blank'||b.form&&new URL(b.formAction||b.form.action,location.href).origin!==location.origin&&location.href!=='about:blank'))throw Error('Unexpected submission destination.');
+  if(uploadFailure.test(await body()))throw Error('The employer reported an attachment failure. Submission stopped.');
   for(const k of attachments)readyFile(p,k);
   if(live){
    assertBound();
@@ -412,9 +421,13 @@ async function run(env){
   markClick();
   await final().click({timeout:7000});
   try{
-   await page.waitForFunction(rx=>new RegExp(rx,'i').test(document.body.innerText),confirmed.source,{timeout:simulated?650:20000});
+   await page.waitForFunction(rx=>new RegExp(rx,'i').test(document.body.innerText),
+    confirmed.source+'|problem verifying this submission|failed to upload|verification failed',{timeout:simulated?650:20000});
    await wait();
    const receipt=await body();
+   if(/problem verifying this submission|verification failed/i.test(receipt))
+    return stop('Employer verification failed. Review the employer response before retrying.');
+   if(uploadFailure.test(receipt))return stop('Employer reported an attachment error after submission. Check the receipt.');
    if(already.test(receipt)||errorText.test(receipt)||!confirmed.test(receipt)||await hasGate(page)||await final().count())return stop('Employer response unclear. Do not retry.');
    if(live&&new URL(page.url()).origin!==new URL(p.url).origin)return stop('Unverified confirmation host.');
    await scan([]);
@@ -463,4 +476,16 @@ async function run(env){
  }
  throw Error('Application exceeded the step limit. Review the draft.');
 }
-module.exports={run,stage,workdayEntry,handoff,readyFile,choose};
+const uploadFailure=/failed to upload|upload (?:has )?failed|could not upload|unable to upload|file too large|file exceeds the maximum/i;
+async function waitForAttachment(page,upload,name,timeout=15000){
+ const deadline=Date.now()+timeout;
+ while(Date.now()<deadline){
+  if(upload.error)throw Error(upload.error);
+  const text=await page.locator('body').innerText();
+  if(uploadFailure.test(text))throw Error('The employer reported an attachment failure. Submission stopped.');
+  if(upload.accepted&&text.includes(name)&&!/\buploading\b/i.test(text))return;
+  await page.waitForTimeout(150);
+ }
+ throw Error('No completed attachment transfer. Submission stopped.');
+}
+module.exports={run,stage,workdayEntry,handoff,readyFile,choose,waitForAttachment};

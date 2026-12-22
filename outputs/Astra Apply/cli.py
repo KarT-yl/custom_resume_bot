@@ -54,6 +54,7 @@ def cli():
             p.add_argument('--browser-handoff',action='store_true',help='Reserve one authorized job for direct Codex browser completion')
             p.add_argument('--scope',required=True)
             p.add_argument('--authorization',required=True)
+            p.add_argument('--skip-input',action='store_true',help='Stop each application at a personal step without waiting for input')
     p=cmd.add_parser('simulate');p.add_argument('--scenario',default='success');p.add_argument('--site',default='Greenhouse',choices=['Greenhouse','Lever','Ashby','SmartRecruiters','Workday'])
     p=cmd.add_parser('map');p.add_argument('ids',type=get_ids);p.add_argument('--inspect',action='store_true')
     p=cmd.add_parser('read-page');p.add_argument('url')
@@ -166,7 +167,7 @@ def cli():
     if a.op=='review':
         with conn() as db:return {i:applications.review(db,read_job(db,i)) for i in a.ids}
     if a.op=='plan':return applications.plan(a.ids)
-    if a.op=='apply':return applications.execute(a.ids,a.scope,a.authorization,browser_handoff=a.browser_handoff)
+    if a.op=='apply':return applications.execute(a.ids,a.scope,a.authorization,browser_handoff=a.browser_handoff,skip_input=a.skip_input)
     if a.op=='simulate':return applications.trial(a.scenario,a.site)
 if __name__=='__main__':
     sys.stdout.reconfigure(encoding='utf-8')

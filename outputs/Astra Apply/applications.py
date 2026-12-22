@@ -8,7 +8,7 @@ from tailoring import briefing,identity
 from sources import refresh,identify
 
 import safeguards
-FORM_VERSION=4
+FORM_VERSION=5
 def worker(payload,timeout=90):
     runtime=Path(sys.executable).resolve().parents[1]/'node'
     node=runtime/'bin'/'node.exe'
@@ -191,7 +191,7 @@ def finish(db,rowid,result,shot):
     db.execute('update attempts set status=?,snapshot=?,evidence=?,detail=? where id=?',(status,dump(snapshot),str(shot) if shot.is_file() else '',detail,rowid))
     stage(db,row['job'],'applied' if status=='confirmed' else status,detail if status!='confirmed' else '')
     return status
-def execute(ids,scope,phrase,browser_handoff=False):
+def execute(ids,scope,phrase,browser_handoff=False,skip_input=False):
     """Not exported to any HTTP endpoint. Caller must have direct user authorization for exactly this batch."""
     if os.getenv('ASTRA_DATA'):raise ValueError('Simulation workspace. No real submissions.')
     if phrase!='APPLY '+','.join(map(str,ids)):raise ValueError('Explicit batch authorization is required.')
@@ -218,7 +218,7 @@ def execute(ids,scope,phrase,browser_handoff=False):
                 with conn(True) as db:
                     finish(db,rowid,dict(status='uncertain',detail='Reserved for direct browser submission. Verify the employer response before resolving.'),shot)
                 return [dict(id=idx,status='reserved',url=payload['url'],resume=payload['resume'],letter=payload['letter'],deadline=until)]
-            out=worker(payload|dict(mode='authorized',permit=secrets.token_hex(32),deadline=until*1000,shot=str(shot),marker=str(marker)),timeout=max(1,until-now()+35))
+            out=worker(payload|dict(mode='authorized',skipInput=skip_input,permit=secrets.token_hex(32),deadline=until*1000,shot=str(shot),marker=str(marker)),timeout=max(1,until-now()+35))
             if out.get('draft') and out['status']=='attention':out['detail']='An employer draft may be saved. '+out['detail']
             if marker.exists() and not out.get('clicked'):out.update(status='uncertain',clicked=True)
             with conn(True) as db:status=finish(db,rowid,out,shot)

@@ -2,10 +2,33 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {validUrl,fields,sameForm}=require('../engine/browser.cjs');
+const {signedAttachment,ashbyStorage,verificationRequest}=require('../engine/browser.cjs');
+const {confirmed}=require('../engine/browser.cjs');
+assert(confirmed.test('Your application was successfully submitted.'));
+assert(!confirmed.test('Your application was not submitted.'));
+assert(!confirmed.test('Your application was successfully uploaded.'));
 const {describe}=require('../engine/workday.cjs');
-const {workdayEntry,handoff,stage,readyFile}=require('../engine/steps.cjs');
+const {workdayEntry,handoff,stage,readyFile,waitForAttachment}=require('../engine/steps.cjs');
 const crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 (async()=>{
+ const attachment={active:true,buffer:Buffer.from('offline sample')};
+ const transfer={
+  url:()=> 'https://'+ashbyStorage+'/sample?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature='+'a'.repeat(64),
+  redirectedFrom:()=>null,isNavigationRequest:()=>false,method:()=>'PUT',postDataBuffer:()=>attachment.buffer
+ };
+ assert(await signedAttachment(transfer,attachment));
+ assert(!await signedAttachment(transfer,{...attachment,active:false}));
+ assert(!await signedAttachment(transfer,{...attachment,buffer:Buffer.from('other document')}));
+ assert(!await signedAttachment({...transfer,url:()=>transfer.url().replace(ashbyStorage,'example.org')},attachment));
+ assert(!await signedAttachment({...transfer,url:()=>transfer.url().split('?')[0]},attachment));
+ assert(!await signedAttachment({...transfer,redirectedFrom:()=>transfer},attachment));
+ const service='https://www.recaptcha.net/recaptcha/enterprise/';
+ const check={...transfer,url:()=>service+'check',method:()=>'POST',resourceType:()=>'xhr',
+  frame:()=>({parentFrame:()=>({}),url:()=>service+'anchor'}),headers:()=>({})};
+ assert(verificationRequest(check));
+ assert(!verificationRequest({...check,headers:()=>({'content-type':'multipart/form-data'})}));
+ assert(!verificationRequest({...check,frame:()=>({parentFrame:()=>null})}));
+ assert(!verificationRequest({...check,url:()=>'https://example.org/recaptcha/enterprise/check'}));
  const host='demo.wd1.myworkdayjobs.com', ref='/job/TX/Analyst_123';
  const job={binding:['Workday',host+'/demo/External',ref],role:'Sample Analyst'};
  const url='https://'+host+'/en-US/External'+ref;
@@ -78,6 +101,24 @@ const crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:pat
   assert.equal(form[0].required,true);assert.equal(form[1].row,0);
   const copy=JSON.parse(JSON.stringify(form));copy[1].row=1;
   assert(!sameForm(copy,form));
+  const prefix=crypto.randomUUID(),suffix=crypto.randomUUID();
+  const radio={type:'radio',label:'Work authorization',required:true,option:'Yes',name:prefix+'_'+suffix};
+  const refreshed={...radio,name:crypto.randomUUID()+'_'+suffix};
+  assert(sameForm([radio],[refreshed],true));
+  assert(!sameForm([radio],[refreshed]));
+  for(const change of [{label:'Changed'},{required:false},{option:'No'},{name:prefix+'_'+crypto.randomUUID()}])
+   assert(!sameForm([radio],[{...refreshed,...change}],true));
+  assert(!sameForm([radio,radio],[refreshed,radio],true));
+  await page.setContent('<p>sample.pdf failed to upload</p>');
+  await assert.rejects(waitForAttachment(page,{accepted:true},'sample.pdf'),/attachment failure/);
+  await page.setContent('<p>sample.pdf</p>');
+  await assert.rejects(waitForAttachment(page,{},'sample.pdf',50),/No completed/);
+  await waitForAttachment(page,{accepted:true},'sample.pdf');
+  await page.setContent('<div data-field-path="track"><fieldset class="ashby-application-form-input-radio-group">'+
+   '<label class="ashby-application-form-question-title _required_example_1">Track</label>'+
+   '<label><input name="track" type="radio">Sales</label><label><input name="track" type="radio">Product</label></fieldset></div>');
+  const track=await fields(page);
+  assert.deepEqual(track.map(x=>[x.label,x.option,x.required]),[['Track','Sales',true],['Track','Product',true]]);
   assert.deepEqual(requests,[]);
   console.log('OK · page stage, Workday field groups, dates, typeahead, résumé and no external requests');
  }finally{await browser.close()}

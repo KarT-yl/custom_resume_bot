@@ -75,13 +75,18 @@ async function fields(page) {
   const text=x=>(x?.innerText||x?.textContent||'').trim().replace(/\s+/g,' ');
   const entries=[...document.querySelectorAll('.ashby-application-form-field-entry')];
   const heading=g=>g?.querySelector('.ashby-application-form-question-title');
-  const mandatory=g=>Boolean(g&&(g.getAttribute('aria-required')==='true'||heading(g)?.matches('[aria-required=true],.required,[class*="_required_"]')||/[✱*]/.test(text(heading(g)))));
+  function mandatory(g) {
+   const title=heading(g);
+   if(!title)return g?.getAttribute('aria-required')==='true';
+   return g.getAttribute('aria-required')==='true'||title.matches('[aria-required=true],.required,[class*="_required_"]')||
+    /[✱*]/.test(text(title))||[title,...title.children].some(el=>/[✱*]/.test(getComputedStyle(el,'::after').content));
+  }
   const matched=new Set();
   const standard=list.map((el,index)=>{
    const type=(el.tagName==='SELECT'?'select':el.type||el.tagName).toLowerCase();
    if(type==='search'&&!el.closest('[data-automation-id^=formField-]'))return;
    if(['hidden','submit','button','reset','image'].includes(type)||el.disabled||el.readOnly||el.closest('.ashby-application-form-input-yesno'))return;
-   const entry=el.closest('.ashby-application-form-field-entry');
+   const entry=el.closest('.ashby-application-form-field-entry,fieldset.ashby-application-form-input-radio-group');
    if(type!=='file' && (!el.getClientRects().length || getComputedStyle(el).visibility==='hidden'||el.getAttribute('aria-hidden')==='true'&&el.tabIndex===-1))return;
    const group=el.closest('fieldset,[role=radiogroup],.application-question,.field-wrapper,.application-additional,.ashby-application-form-question-entry');
    const labelled=(el.getAttribute('aria-labelledby')||'').split(' ').map(k=>text(document.getElementById(k))).join(' ').trim();
@@ -138,7 +143,25 @@ async function outsideDestination(page){
   return false
  })
 }
-function sameForm(a,b){
+function sameForm(a,b,ashbyReload=false){
+ if(ashbyReload&&Array.isArray(a)&&Array.isArray(b)&&a.length===b.length){
+  // Preserve the question UUID and group membership. Only the render prefix varies.
+  const group=/^([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})_([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i;
+  const forward=new Map(),reverse=new Map();
+  let inconsistent=false;
+  b=b.map((field,index)=>{
+   const prior=a[index];
+   if(field.type!=='radio'||prior.type!=='radio'||!field.label||!field.option)return field;
+   const old=group.exec(prior.name),current=group.exec(field.name);
+   if(!old||!current||old[2]!==current[2])return field;
+   if(forward.has(old[1])&&forward.get(old[1])!==current[1]||
+      reverse.has(current[1])&&reverse.get(current[1])!==old[1])inconsistent=true;
+   forward.set(old[1],current[1]);
+   reverse.set(current[1],old[1]);
+   return {...field,name:prior.name};
+  });
+  if(inconsistent)return false;
+ }
  // Ashby gives optional disclosure groups a new UUID per page load.
  // Compare all question semantics and retain the raw name for browser interaction.
  const stable=x=>x.type==='radio'&&!x.required&&x.name?
@@ -177,12 +200,45 @@ function mappings(p,fields) {
 }
 const captcha=/verify (?:that )?you are (?:a )?human|security check required|complete the captcha|verify your identity|enter (?:your |a )?verification code|sign in to apply/i;
 const already=/you (?:have |[’']ve )?already applied|application (?:has )?already (?:been )?(?:sent|received|submitted)/i;
-const confirmed=/thank you for (?:applying|your application)|application (?:successfully )?(?:submitted|received)(?: successfully)?|your application has been (?:successfully )?(?:sent|submitted|received)|we(?:'ve| have) received your application/i;
+const confirmed=/thank you for (?:applying|your application)|application (?:successfully )?(?:submitted|received)(?: successfully)?|your application (?:was|has been) (?:successfully )?(?:sent|submitted|received)\b|we(?:'ve| have) received your application/i;
 function pick(values,v){
  const exact=values.filter(x=>norm(x)===norm(v));
  if(exact.length===1)return exact[0];
  const long=values.filter(x=>norm(v)==='united states'&&/^united states( of america)?( 1)?$/.test(norm(x)));
  return long.length===1?long[0]:null;
+}
+const ashbyStorage='ashbyhq-infra-prd-main-app-uploaded-files-us-east-1.s3.us-east-1.amazonaws.com';
+// Let the employer's embedded verification frame communicate with its own service.
+// Interactive challenges still stop the worker. Never forward application files here.
+function verificationRequest(req){
+ const url=new URL(req.url());
+ if(url.origin!=='https://www.recaptcha.net'||url.username||url.password||
+    !url.pathname.startsWith('/recaptcha/enterprise/')||req.method()!=='POST'||
+    req.isNavigationRequest()||req.redirectedFrom()||!['fetch','xhr'].includes(req.resourceType()))return false;
+ const frame=req.frame();
+ return !!frame.parentFrame()&&frame.url().startsWith('https://www.recaptcha.net/recaptcha/enterprise/')&&
+  !/multipart|octet-stream|application\/pdf/i.test(req.headers()['content-type']||'');
+}
+async function signedAttachment(req,upload){
+ const url=new URL(req.url());
+ if(!upload.active||!upload.buffer?.length||url.origin!=='https://'+ashbyStorage||
+    url.username||url.password||req.redirectedFrom()||req.isNavigationRequest())return false;
+ const bytes=req.postDataBuffer();
+ if(!bytes)return false;
+ if(req.method()==='PUT'){
+  return bytes.equals(upload.buffer)&&url.searchParams.get('X-Amz-Algorithm')==='AWS4-HMAC-SHA256'&&
+   /^[0-9a-f]{64}$/i.test(url.searchParams.get('X-Amz-Signature')||'');
+ }
+ const type=req.headers()['content-type'];
+ if(req.method()!=='POST'||!/^multipart\/form-data;/i.test(type)||bytes.length>upload.buffer.length+65536)return false;
+ try{
+  const form=await new Response(bytes,{headers:{'Content-Type':type}}).formData();
+  const files=[...form.values()].filter(value=>typeof value!=='string');
+  const params=new Map([...form].map(([key,value])=>[key.toLowerCase(),value]));
+  return files.length===1&&files[0]===form.get('file')&&params.has('key')&&params.has('policy')&&
+   /^[0-9a-f]{64}$/i.test(params.get('x-amz-signature')||'')&&
+   Buffer.from(await files[0].arrayBuffer()).equals(upload.buffer);
+ }catch{return false}
 }
 async function main(p) {
  const simulated=p.mode==='fixture', inspect=p.mode==='inspect', live=p.mode==='authorized';
@@ -207,7 +263,16 @@ async function main(p) {
    if(clicked)result.status='uncertain';
    if(p.shot&&!inspect&&!result.privateStep&&!await hasGate(page))await page.screenshot({path:p.shot,timeout:4000}).catch(()=>{});
    return result};
-  await ctx.route('**/*',route=>{
+  const upload={active:false,error:''};
+  page.on('response',response=>{
+   const request=response.request();
+   if(!upload.active||!['PUT','POST'].includes(request.method()))return;
+   const bytes=request.postDataBuffer();
+   if(!bytes?.includes(upload.buffer))return;
+   if(!response.ok())upload.error='Attachment rejected by '+new URL(response.url()).hostname+' ('+response.status()+').';
+   else upload.accepted=true;
+  });
+  await ctx.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url());
    if(demo&&req.method()==='GET'&&req.isNavigationRequest()){
     const html=req.url()===p.url?'<h1>Sample Analyst</h1><a aria-label="Apply for Sample Analyst" href="'+p.url+'/apply">Apply</a>':
@@ -228,7 +293,14 @@ async function main(p) {
     if(!op||!['ApiJobPosting','ApiOrganizationFromHostedJobsPageName'].includes(op.operationName)||!/^\s*query\s/.test(op.query||'')||/\bmutation\b/i.test(op.query))return route.abort()
    }
    if(/^(?:localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|\[)/.test(u.hostname)||u.hostname.endsWith('.local'))return route.abort();
-   if(!['GET','HEAD','OPTIONS'].includes(req.method())&&!/(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|myworkdayjobs\.com)$/.test(u.hostname))return route.abort();
+   if(!['GET','HEAD','OPTIONS'].includes(req.method())&&!/(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|myworkdayjobs\.com)$/.test(u.hostname)){
+    if(live&&kind==='Ashby'&&validUrl(page.url(),p.job)&&verificationRequest(req))return route.continue();
+    if(live&&kind==='Ashby'&&u.hostname===ashbyStorage&&req.frame()===page.mainFrame()&&
+       validUrl(page.url(),p.job)&&await signedAttachment(req,upload))return route.continue();
+    if(upload.active&&['PUT','POST'].includes(req.method())&&req.postDataBuffer()?.includes(upload.buffer))
+     upload.error='Attachment transfer blocked to '+u.hostname+'.';
+    return route.abort();
+   }
    return route.continue()
   });
   if(demo)await page.goto(p.url);
@@ -245,7 +317,7 @@ async function main(p) {
   const body=()=>page.locator('body').innerText({timeout:4000});
   return await require('./steps.cjs').run({
    p,page,simulated,demo,live,inspect,kind,result,stop,body,validUrl,fields,sameForm,mappings,contentCheck,hasGate,outsideDestination,captcha,already,confirmed,norm,pick,
-   markClick(){clicked=true;result.clicked=true}
+   upload,markClick(){clicked=true;result.clicked=true}
   });
  }catch(e){
   result.status=clicked?'uncertain':'attention';result.clicked=clicked;
@@ -256,4 +328,4 @@ if(require.main===module){
  const input=JSON.parse(fs.readFileSync(0,'utf8'));
  main(input).then(x=>process.stdout.write(JSON.stringify(x))).catch(e=>{process.stderr.write(e.message);process.exitCode=2});
 }
-module.exports={main,validUrl,fields,sameForm};
+module.exports={main,validUrl,fields,sameForm,signedAttachment,ashbyStorage,verificationRequest,confirmed};
