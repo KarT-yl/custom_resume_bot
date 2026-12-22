@@ -5,6 +5,14 @@ from core import words, flat, profile, get, put, conn, read_job, event, files_fo
 from tailoring import briefing
 PRIVATE = re.compile(r'\b(?:gender|ethnicity|ethnic|race|religion|disability|veteran|sexual|pronouns|marital|birth|dob|health condition|demographic|self identification|personal identification|password|passcode|otp|national id|social security|ssn|bank account|credit card|passport|identification number|driver s license|captcha|security code|one time code)\b')
 LEGAL = re.compile(r'\b(?:acknowledge|certify|attest|signature|terms and conditions|consent|declaration|truthful|legal agreement|privacy policy|privacy notice|privacy acknowledgement|privacy acknowledgment|i agree|i understand|i accept|i confirm|binding agreement|background check)\b')
+# Work authorization answers are legal declarations. Answer only a complete, familiar question about the
+# US or the job's own country. Another country, a compound question or new wording goes to review.
+HERE=r'(?:(?:the )?(?:us|u s|usa|u s a|united states(?: of america)?)|(?:the|this) country (?:where|in which) (?:this|the) (?:job|role|position) is (?:located|based))'
+AUTHORIZED=re.compile(r'(?:if hired )?(?:are you|i am) (?:currently |presently )?(?:legally |lawfully )?(?:authorized|eligible|permitted) to (?:legally |lawfully )?(?:work|be employed)(?: legally| lawfully)?(?: (?:in|within) '+HERE+')?')
+SPONSORSHIP=re.compile(r'(?:if hired )?(?:do|will|would) you (?:(?:now|currently|presently)(?: or (?:at any time )?in the future)? |in the future |ever )?(?:require|need) '
+    r'(?:(?:any|a|an|our|employer|company|visa|immigration|employment|work) )*sponsorship(?: from (?:us|an employer|the company|your employer))?'
+    r'(?: (?:for|to obtain|to maintain|to extend) (?:(?:an?|your|employment|work|immigration|nonimmigrant) )*visa(?: status)?)?(?: (?:e g )?h ?1b(?: visa)?(?: status)?)?'
+    r'(?: (?:in order )?to (?:legally |lawfully )?(?:continue )?work(?:ing)?)?(?: (?:in|within) '+HERE+')?')
 def label_key(q):
     return words(re.sub(r'(?i)\s*[\(\[]?(?:required|optional)[\)\]]?\s*[*:]*$','',q.strip()))
 def set_answer(idx,label,answer):
@@ -52,7 +60,7 @@ def answer(q,person,job,brief,local=None):
     if specific:return result_for('override',specific)
     approved={label_key(x):y for x,y in person.get('answers',{}).items()}
     if k in approved:return result_for('saved',approved[k])
-    if re.search(r'\b(currently |now )?(require|need)\b',k) and 'sponsor' in k and not re.search('future|later',k) and person['sponsorship']=='Yes':return result
+    if re.search(r'\b(currently |now )?(require|need)\b',k) and 'sponsor' in k and (not re.search('future|later',k) or not re.search(r'\b(?:now|currently|presently)\b',k)) and person['sponsorship']=='Yes':return result
     fields={
      'first':r'(legal )?(first|given) name|firstname|first',
      'last':r'(legal )?(last name|family name|surname)|lastname|last',
@@ -87,9 +95,9 @@ def answer(q,person,job,brief,local=None):
     if re.search(r'\b(citizen|clearance|indefinitely|unrestricted|any employer|all employers|permanent resident|without|not|visa type|authorized and|eligible and)\b',k):return result
     if re.search(r'\b(?:canada|canadian|europe|uk|united kingdom|germany|india|mexico|australia|singapore|netherlands|eu|austria|spain|japan|france|china)\b',k):return result
     if job.get('country')=='US':
-        if re.search(r'\b(?:require|need)(?: \w+){0,12} (?:sponsorship|sponsor)\b',k) and not re.search(r'(?:authoriz|eligib|explain|detail|what type|which type)',k):
+        if SPONSORSHIP.fullmatch(k):
             return result_for('sponsorship',person['sponsorship'])
-        if re.search(r'\b(?:legally |currently )?(?:authorized|eligible|permitted) to (?:work|be employed)\b',k) and not re.search('sponsor|explain|visa|status',k):
+        if AUTHORIZED.fullmatch(k):
             return result_for('authorized',person['authorized'])
     if kind not in ('checkbox','radio','select','choice'):
         if re.search(r'^(why (do you want to (?:work|join)|are you interested)|what (?:excites|interests|attracts) you)',k):return result_for('why',brief['why'])

@@ -6,7 +6,7 @@ from urllib.parse import urlsplit,parse_qs,quote,urljoin
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from lxml import html as LH
 from network import api, fetch, restricted, FetchError
-from core import (flat,words,match,terms,stamp,now,clean_url,write_job,conn,preferences,qualifies,
+from core import (flat,words,match,target_titles,terms,stamp,now,clean_url,write_job,conn,preferences,qualifies,
                   read_job,dump,digest,event,score,profile,LOCKED,stage,title_short,location_ok,core_title)
 
 GH='https://boards-api.greenhouse.io/v1/boards/'
@@ -91,9 +91,12 @@ def pay(lo=None,hi=None,currency='USD',period='yearly',body=''):
     if a>b and b:return {}
     return dict(pay_min=a,pay_max=b) if a or b else {}
 def nation(loc):
-    if re.search(r'\b(worldwide|anywhere|global|us and canada)\b',loc,re.I):return 'Worldwide'
+    # 'Anywhere in Canada' names a country. 'Anywhere' and 'anywhere in the world' do not.
+    loc=re.sub(r'(?i)\banywhere (?:in|within|across) (?!(?:the )?world\b)','',loc)
+    if re.search(r'\b(worldwide|us and canada)\b',loc,re.I):return 'Worldwide'
     if re.search(r'\b(usa?|united states(?: of america)?|chicago|texas|new york|seattle|austin|san francisco|chicago)\b|U\.S\.',loc,re.I):return 'US'
     if re.search(r'\b(Canada|UK|Germany|India|Australia|Europe|LATAM|Brazil|Poland|France|Mexico|EMEA|APAC|United Kingdom|Netherlands|Ireland|Spain)\b',loc,re.I):return 'Other'
+    if re.search(r'\b(anywhere|global)\b',loc,re.I):return 'Other' if re.search(r'\bonly\b',loc,re.I) else 'Worldwide'
     return ''
 def mode(loc):
     if 'hybrid' in loc.lower():return 'Hybrid'
@@ -186,7 +189,7 @@ def remote_rows(src,deep,p=None):
     if src=='Himalayas':
         pref=terms((p or {}).get('titles',''))
         defaults=['SAP','business analyst','data analyst','implementation','analytics','AI consultant','solutions consultant']
-        queries=list(dict.fromkeys([k.lower() for k in defaults if not pref or match(k,pref)]+[k.lower() for k in pref]))[:(10 if deep else 4)]
+        queries=hiringcafe.rotate(list(dict.fromkeys([k.lower() for k in defaults if not pref or match(k,pref)]+[k.lower() for k in pref])),(p or {}).get('searchStart',0),10 if deep else 4)
         for term in queries:
             for page in range(1,3 if deep else 2):
                 a=api('https://himalayas.app/jobs/api/search?q='+quote(term)+'&country=US&sort=recent&page='+str(page))
@@ -243,18 +246,21 @@ def board_jobs(spec,p,deep):
                 if qualifies(j,p):yield from published_detail(j['binding'],name)
     elif src=='Workday':
         h,account,site=b.split('/')
-        for loc in (terms(p['locations'])[:(2 if deep else 1)]+(['Remote'] if deep and p['remote'] else [])):
+        paths=set()
+        for loc in terms(p['locations'])+(['Remote'] if p['remote'] else []):
             for start in range(0,100 if deep else 40,20):
                 pack=api('https://'+h+'/wday/cxs/'+account+'/'+site+'/jobs',workday_search={'appliedFacets':{},'limit':20,'offset':start,'searchText':loc})
                 for x in pack['jobPostings']:
-                    if match(x['title'],terms(p['titles'])):yield wd(b,name,x['externalPath'])
+                    if x['externalPath'] in paths or not target_titles(x['title'],p):continue
+                    paths.add(x['externalPath'])
+                    yield wd(b,name,x['externalPath'])
                 if len(pack['jobPostings'])<20:break
     elif src=='Lever':
         for x in api(LEV+b+'?mode=json'):
-            if match(x['text'],terms(p['titles'])):yield lever(b,name,x)
+            if target_titles(x['text'],p):yield lever(b,name,x)
     elif src=='Ashby':
         for x in api(ASH+b+'?includeCompensation=true')['jobs']:
-            if x.get('isListed',True) and match(x['title'],terms(p['titles'])):yield ash(b,name,x)
+            if x.get('isListed',True) and target_titles(x['title'],p):yield ash(b,name,x)
     elif src=='HiringCafe':yield from hiringcafe.jobs(p,deep)
     elif p['remote']:yield from remote_rows(src,deep,p)
 
@@ -265,10 +271,13 @@ def discover(progress=lambda *a:None,deep=False,only=None,cancel=lambda:False):
         put(db,'scanStarted',now())
         last={r['name']:r['ts'] for r in db.execute("select * from sources where issue=''")}
         previous=get(db,'scanResults',{})
+        starts=get(db,'searchStart',{});keys=get(db,'searchKeys',{})
         # Older workspaces may have results from before per-feed caching was added.
         for source in ('HiringCafe','Himalayas','Remotive','Jobicy'):
             if source in last and source not in previous:
                 previous[source]=[r['id'] for r in db.execute("select id from jobs where stage<>'archived' and json_extract(data,'$.source')=?",(source,))]
+    # A cached feed is reused only for the same search. Company lists for display do not affect it.
+    search=digest([{k:v for k,v in p.items() if k not in ('watch','boards','interval','maxBatch','minScore')},bool(deep)])
     if only and not isinstance(only,list):raise ValueError('Choose a list of boards.')
     selected={v.casefold() for v in (only or [])}
     targets=[e for e in specs(p,deep) if not selected or e[0].casefold() in selected or e[2].casefold() in selected]
@@ -276,10 +285,10 @@ def discover(progress=lambda *a:None,deep=False,only=None,cancel=lambda:False):
     def one(spec):
         name=spec[0]+' · '+spec[2] if spec[0]!=spec[2] else spec[0]
         cache={'Remotive':21600,'Jobicy':3600,'Himalayas':3600,'HiringCafe':3600}.get(spec[0],0)
-        if cancel() or now()-last.get(name,0)<cache:return name,None,''
+        if cancel() or (now()-last.get(name,0)<cache and keys.get(name)==search):return name,None,''
         found={};issue=''
         try:
-            for j in board_jobs(spec,p,deep):
+            for j in board_jobs(spec,p|dict(searchStart=starts.get(name,0)),deep):
                 if cancel():break
                 if qualifies(j,p) and (not j.get('expires') or j['expires']>now()):
                     found[j['url']]=j
@@ -309,6 +318,9 @@ def discover(progress=lambda *a:None,deep=False,only=None,cancel=lambda:False):
                         saved=get(db,'scanResults',{})
                         saved[name]=previous[name]
                         put(db,'scanResults',saved)
+                        put(db,'searchKeys',get(db,'searchKeys',{})|{name:search})
+                        step={'HiringCafe':(3,5),'Himalayas':(4,10)}.get(name)
+                        if step:put(db,'searchStart',get(db,'searchStart',{})|{name:starts.get(name,0)+step[bool(deep)]})
                 if issue:errors.append(name+' · '+issue)
             progress(i+1,total,f'{name} · {len(added)} new')
     with conn(True) as db:event(db,None,'scan',f'{len(added)} new roles from discovery',f'{len(seen)} unique matches · {total-skipped} sources queried · {len(errors)} notices')

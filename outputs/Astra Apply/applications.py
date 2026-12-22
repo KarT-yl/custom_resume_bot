@@ -114,7 +114,7 @@ def review(db,j):
     if person['authorized']=='No' and j.get('country')=='US':blockers.append('Check work authorization')
     if not files: blockers.append('Prepare files first')
     elif set(files)!={'resume','pdf','letter','letter_pdf'} or not all(Path(x['path']).is_file() for x in files.values()):blockers.append('Missing files. Rebuild the package.')
-    elif Path(files['resume']['path']).suffix.lower()=='.docx' and not (Path(files['resume']['path']).parent/'focus-v2').is_file():blockers.append('Regenerate the tailored resume with the current experience title before applying.')
+    elif Path(files['resume']['path']).suffix.lower()=='.docx' and not (Path(files['resume']['path']).parent/'focus-v3').is_file():blockers.append('Regenerate the tailored resume with the current experience title before applying.')
     elif db.execute("select description from files where id=?",(files['resume']['id'],)).fetchone()[0]!=identity(j):blockers.append('Posting changed. Rebuild files.')
     if scan['missing']:blockers.append('Required answers missing')
     if not person['email'] or not person['first'] or not person['last'] or not person['phone']:blockers.append('Complete contact details')

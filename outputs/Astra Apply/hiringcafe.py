@@ -3,6 +3,11 @@ import re,math,time
 from urllib.parse import urlsplit
 from core import flat,now,stamp,terms,clean_url,words,match
 from network import api,HC_ENDPOINT,FetchError
+def rotate(titles,start,count):
+    """The next few titles, so repeated searches reach the whole list at the same request rate."""
+    if len(titles)<=count:return titles
+    start%=len(titles)
+    return (titles[start:]+titles[:start])[:count]
 def read(method,arguments):
     envelope=api(HC_ENDPOINT,cafe_read=(method,arguments),maxbytes=3500000)
     out=envelope.get('result',{})
@@ -60,7 +65,7 @@ def jobs(p,deep):
     if not p['stretch']:fields['max_years_experience']=p['maxYears']
     if p.get('simpleForms'):fields['application_form_ease']=['Simple']
     if p['exclude']:fields['exclude_company_names']=terms(p['exclude'])[:10]
-    titles=terms(p['titles'])[:(5 if deep else 3)]
+    titles=rotate(terms(p['titles']),p.get('searchStart',0),5 if deep else 3)
     first=True
     for name in titles:
         for place in locations:

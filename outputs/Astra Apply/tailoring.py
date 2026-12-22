@@ -52,10 +52,11 @@ def draft(j,compact=False):
     focus=' '.join([j['role'],requirements(j)[:2000]])
     pool=CANDIDATE['skills']
     ranked=sorted(pool,key=lambda skill:(bool(match(j['role'],SKILLS.get(skill,[skill]))),skill in j['skills'],bool(match(focus,SKILLS.get(skill,[skill])))),reverse=True)
+    # Lead with the posting's skills, then fill the line with the rest.
+    ranked=list(dict.fromkeys(ranked+list(pool)))
     keep=[]
     for item in ranked:
-        if len(', '.join(keep+[item]))>(245 if compact else 352):break
-        keep.append(item)
+        if len(', '.join(keep+[item]))<=(300 if compact else 460):keep.append(item)
     groups=[keep[i*len(keep)//5:(i+1)*len(keep)//5] for i in range(5)]
     for i,group in enumerate(groups):
         edits[f'4.{4+i}']=(' ' if i else '')+', '.join(group)+('.' if i==4 else ',')
@@ -192,7 +193,7 @@ def prepare(idx,custom=None,original=None,force=False):
                     folder=Path(last['path']).parent
                     valid={f['kind'] for f in siblings}=={'resume','pdf','letter','letter_pdf'} and all(
                         Path(f['path']).is_file() and digest(Path(f['path']).read_bytes())==f['sha'] for f in siblings)
-                    if valid and (folder/'focus-v2').is_file() and all((folder/n).is_file() for n in ('brief.json','posting.json','resume.png','letter.png')):
+                    if valid and (folder/'focus-v3').is_file() and all((folder/n).is_file() for n in ('brief.json','posting.json','resume.png','letter.png')):
                         return dict(job=idx,batch=last['batch'],reused=True)
         if IS_SAMPLE or not MASTER:
             raise ValueError('Configure the verified local resume and candidate.local.json before preparing documents.')
@@ -216,7 +217,7 @@ def prepare(idx,custom=None,original=None,force=False):
                 (folder/'edits.json').write_text(dump(changes),encoding='utf8')
                 subprocess.run([sys.executable,str(SKILL/'scripts/tailor.py'),str(folder/'edits.json'),str(path)],check=True,timeout=20,capture_output=True)
             verify_doc(path,j['role'])
-            (folder/'focus-v2').write_text(experience_focus(j['role']),encoding='utf8')
+            (folder/'focus-v3').write_text(experience_focus(j['role']),encoding='utf8')
             powershell(ROOT/'engine/render.ps1','-Folder',folder)
             if check_pdf(folder/'resume.pdf','resume',folder):break
             if m or original or custom:raise ValueError('Resume exceeds one page in Word. Shorten the wording.')

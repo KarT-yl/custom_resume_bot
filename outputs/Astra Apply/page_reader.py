@@ -35,8 +35,10 @@ def extract(url,raw,cloud=True):
     doc=html.fromstring(raw)
     if safeguards.strip_hidden(doc):raise FetchError('Security review needed for concealed content.')
     for e in doc.xpath('//script[not(@type="application/ld+json")]|//noscript|//style|//svg|//nav|//footer'):e.drop_tree()
-    text=core.flat(' '.join(doc.itertext()))
-    if safeguards.blocked(safeguards.scan(text)):raise FetchError('Security review needed before importing this page.')
+    # Keep paragraph and list boundaries so the policy check reads one statement at a time.
+    for e in doc.xpath('//li|//p|//div|//br|//h1|//h2|//h3|//h4|//h5|//h6|//tr'):e.tail='\n'+(e.tail or '')
+    body=doc.text_content();text=core.flat(body)
+    if safeguards.blocked(safeguards.scan(body)):raise FetchError('Security review needed before importing this page.')
     if doc.xpath('//input[@type="password"]|//iframe[contains(@src,"captcha")]') or re.search(r'verify you are human|security check|sign in to apply|access denied',text,re.I):
         raise FetchError('Employer verification required.')
     try:return sources.parse_html(url,raw)

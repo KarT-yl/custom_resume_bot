@@ -51,6 +51,8 @@ def master_history():
     rows=[]
     for a,b in [(6,13),(13,16),(16,19),(19,22)]:
         employer,location,role,dates=re.split(r'[\t\n]',p[a])
+        # The resume shows a descriptive line. Forms that ask for a job title need the official one.
+        if role=='Solution Demonstrations & Workshops | SAP AI':role='SAP Analyst – AI Transformation & Autonomous ERP'
         start,end=dates.split(' – ')
         rows.append(dict(company=employer,title=role,location=location,start=month(start),
             end='' if end=='Present' else month(end),current='Yes' if end=='Present' else 'No',

@@ -11,7 +11,7 @@ DB = HOME/"astra.sqlite3"
 STAGES = ("new","saved","ready","attention","applying","uncertain","applied","interview","offer","rejected","closed","archived")
 LOCKED = {"applying","uncertain","applied","interview","offer","rejected","closed"}
 SETTINGS = dict(locations="Chicago",remote=True,us_only=True,
-    titles="SAP, Business Analyst, Data Analyst, Business Intelligence, Transformation, Solution Consultant, Implementation, AI Analyst, Strategy Analyst, Product Analyst, Operations Analyst, Reporting Analyst, Solutions Consultant, Analytics, Technology Consultant, Business Systems, Business Process, AI Consultant, Sales Engineer, Solution Advisor, Project Analyst, Associate Consultant, Customer Success, Solutions Engineer, Data Quality, Data Operations, Value Advisor, Technical Consultant, Revenue Operations, Professional Services, Enterprise Applications, IT Analyst, Support Analyst, Application Analyst, Systems Analyst, AI Adoption, AI Enablement, AI Implementation, Process Analyst, ERP Analyst, Automation Analyst, Digital Transformation",
+    titles="SAP, Solution Engineer, Forward Deployed Engineer, Business Analyst, Data Analyst, Business Intelligence, Transformation, Solution Consultant, Implementation, AI Analyst, Strategy Analyst, Product Analyst, Operations Analyst, Reporting Analyst, Solutions Consultant, Analytics, Technology Consultant, Business Systems, Business Process, AI Consultant, Sales Engineer, Solution Advisor, Project Analyst, Associate Consultant, Customer Success, Solutions Engineer, Data Quality, Data Operations, Value Advisor, Technical Consultant, Revenue Operations, Professional Services, Enterprise Applications, IT Analyst, Support Analyst, Application Analyst, Systems Analyst, AI Adoption, AI Enablement, AI Implementation, Process Analyst, ERP Analyst, Automation Analyst, Digital Transformation",
     exclude="Example Consulting", watch="",
     senior=False, fulltime=True, minSalary=0, maxYears=3, minScore=45, maxBatch=15,
     fresh=0, interval=0, boards="", includeRemoteUnknown=False, stretch=False, simpleForms=False)
@@ -62,6 +62,12 @@ def core_title(title,company):
 def match(s,keywords):
     padded=' '+words(s)+' '
     return [w for w in keywords if ' '+words(w)+' ' in padded]
+def target_titles(title,p):
+    """Target titles found in a posting title. Forward Deployed Engineer also covers 'Forward Deployed Software Engineer'."""
+    targets=terms(p['titles']);hits=match(title,targets)
+    if match(title,['forward deployed']) and match(title,['engineer','engineers']):
+        hits+=[t for t in targets if words(t)=='forward deployed engineer' and t not in hits]
+    return hits
 # Vocabulary grounded in the saved master, ordered in the skills paragraph by posting relevance.
 SKILLS={
 'SAP S/4HANA':['s4hana','s/4hana','s/4 hana'],'SAP OTC/SD':['order to cash','otc','sap sd','o2c'],
@@ -124,12 +130,21 @@ def remote_limit(j,p):
 def senior_role(j):
     return bool(re.search(r'\b(?:sr|senior|principal|head of|vp|director|chief|staff|lead|manager|distinguished|architect|iii|iv)\b',j['title'],re.I) or 'senior' in (j.get('level') or '').lower())
 def unrelated(j,p):
-    hits=match(j['title'],terms(p['titles']))
+    hits=target_titles(j['title'],p)
     if not hits:return True
     return all(words(x)=='sap' for x in hits) and bool(re.search(r'\b(recruiter|recruitment|talent acquisition|internship|account executive|cdl|truck driver|drivers?|substance abuse)\b',j['title'],re.I))
+REFUSES=re.compile(r"\b(?:cannot|unable to|not|\w+n['’]t|cant|dont|wont|no|without)\b(?! (?:\w+ )?(?:restrictions?|limits?|limitations?|deadline|cap)\b)(?:(?!\b(?:we|but|every)\b).){0,55}?\bsponsor(?:s|ing|ship)?\b|\bsponsorship\b.{0,25}?\b(?:not(?! (?:limited|restricted|only|just)\b)|unavailable|\w+n['’]t|cant|dont|wont)\b",re.I)
+VISA=re.compile(r"\b(?:visas?|immigration|h-?1b|work authori[sz]ation|employment|candidates?|applicants?|individuals|this (?:role|position|job)|eligible|available|offer|provide|without (?:\w+ ){0,3}sponsorship)\b",re.I)
+def no_sponsorship(body):
+    """A refusal to sponsor a work visa, not an executive, fiscal or event sponsor."""
+    for line in re.split(r'[.;!?]\s+|\n',body):
+        if 'sponsor' not in line.lower() or re.search(r'(?i)\b(?:every|all) (?:role|candidate|position|applicant)s?\b',line) and re.search(r'(?i)\bwe (?:do |can |are able to )?sponsor\b',body):continue
+        line=re.sub(r'(?i)\b(?:executive|c-suite|c-level|board-level|project|program|fiscal|event|leadership|corporate)[ -]sponsor\w*|(?:\bnot|\b\w+n[\x27\u2019]t) discriminate\b|\bsponsor\w* (?:for|of) (?:an? |any )?(?:export|security)\b','',line)
+        if REFUSES.search(line) and (VISA.search(line) or len(line.split())<=8):return True
+    return False
 def score(j,p,profile):
     title=j['title']; body=j.get('description',''); loc=j.get('location','')
-    good=match(title,terms(p['titles']))
+    good=target_titles(title,p)
     hs=skill_hits(j)
     near=bool(match(loc,terms(p['locations'])))
     remote=j.get('mode')=='Remote'
@@ -154,7 +169,7 @@ def score(j,p,profile):
     if j.get('needs_copy'):flags.append('Description needed')
     if unrelated(j,p):flags.append('Outside target roles')
     if re.search(r'\bSAP\b|S/4HANA|Signavio',title+' '+j['company'],re.I):points+=12;why.append('SAP background')
-    if re.search(r'analyst|consultant|advisor|implementation|analytics|business intelligence',title,re.I):points+=7
+    if re.search(r'analyst|consultant|advisor|implementation|analytics|business intelligence|engineer',title,re.I):points+=7
     if watch:points+=5;why.append('Watchlist')
     if not senior:points+=5
     else:flags.append('Senior title')
@@ -164,7 +179,7 @@ def score(j,p,profile):
     if senior and not p['senior']:points-=16
     if banned:flags.append('Excluded employer')
     if j.get('pay_max') and p['minSalary']>j['pay_max']:flags.append('Below salary floor')
-    if re.search(r'(?i)(?:cannot|unable to|do not|will not|not able to|no|does not|without)[^.\n]{0,55}sponsor|sponsorship (?:and support )?(?:is |are |will be |will )?not',body):
+    if no_sponsorship(body):
         flags.append('Sponsorship unavailable')
     if profile['sponsorship']=='Yes' and 'Sponsorship unavailable' in flags:points-=35
     if j.get('posted') and 0<=now()-j['posted']<259200:points+=4;why.append('Under 72 hours')
@@ -172,7 +187,7 @@ def score(j,p,profile):
     if missing:points-=min(len(missing)*3,12)
     if 'marketing analytics' in missing:points-=6
     if re.search(r'\b(sap|s/4hana|signavio|transformation)\b',title,re.I):points+=6
-    if not re.search('analyst|consultant|advisor|business intelligence',title,re.I) and re.search('engineer|partner|developer|specialist|account executive',title,re.I):points-=6
+    if not re.search('analyst|consultant|advisor|business intelligence|engineer',title,re.I) and re.search('partner|developer|specialist|account executive',title,re.I):points-=6
     if j.get('posted') and now()-j['posted']>90*86400:points-=12;flags.append('Posted over 90 days ago')
     if re.search(r'(?i)(?:must (?:be|reside)|only (?:available|open)|required to live)[^\n.]{0,65}(?:states?|within|based|located|commut|region)',body) and remote and 'Check remote restrictions' not in flags:flags.append('Check remote restrictions')
     if re.search(r'(?i)\b(?:U\.?S\.? citizen(?:ship)?|security clearance)\b',body):flags.append('Check citizenship or clearance')
@@ -216,9 +231,18 @@ def init():
         CREATE UNIQUE INDEX IF NOT EXISTS submitted_once ON attempts(job) WHERE status IN ('sending','uncertain','confirmed');
         """)
     with conn(True) as db:
-        if get(db,'rankingVersion')!=8 or get(db,'guardVersion')!=safeguards.VERSION:
+        # Saved settings hide new default titles. Add these two once, so removing them later is respected.
+        if not get(db,'engineerTitles'):
+            saved=get(db,'settings',{})
+            if 'titles' in saved:
+                have={words(t) for t in terms(saved['titles'])}
+                new=[t for t in ('Solution Engineer','Forward Deployed Engineer') if words(t) not in have]
+                first,*rest=terms(saved['titles']) or ['']
+                put(db,'settings',saved|dict(titles=', '.join(t for t in [first,*new,*rest] if t)))
+            put(db,'engineerTitles',1)
+        if get(db,'rankingVersion')!=9 or get(db,'guardVersion')!=safeguards.VERSION:
             reindex(db)
-            put(db,'rankingVersion',8)
+            put(db,'rankingVersion',9)
             put(db,'guardVersion',safeguards.VERSION)
 def reindex(db):
     prefs=preferences(db);person=profile(db)
@@ -399,7 +423,9 @@ def qualifies(j,p):
     if not p['senior'] and senior_role(j):return False
     if remote_limit(j,p):return False
     if not p.get('stretch') and (j.get('years') or 0)>p['maxYears']:return False
-    if p['fulltime'] and re.search(r'\b(intern|internship|part.?time|temporary|contractor|contract|apprentice)\b',j.get('type','')+' '+j['title'],re.I):return False
+    # 'Contract Data Analyst' marked full time may analyze contracts. A trailing '(Contract)' is still a contract job.
+    title=re.sub(r'(?i)^contract (?=\w)','',j['title']) if re.fullmatch(r'(?i)full.?time',j.get('type','').strip()) and not re.search(r'(?i)\b(?:months?|weeks?|days?|engagement|assignment|fixed.term|interim)\b',j['title']) else j['title']
+    if p['fulltime'] and re.search(r'\b(intern|internship|part.?time|temporary|contractor|contract|apprentice)\b',j.get('type','')+' '+title,re.I):return False
     if (j.get('posted') or 0)>now()+86400:return False
     if p['fresh'] and (not j.get('posted') or now()-j['posted']>p['fresh']*3600):return False
     if j.get('posted') and now()-j['posted']>max(p['fresh'],24*180)*3600:return False
