@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>@@TITLE@@ · Astra Apply</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f3;color:#1d2633;font:15px/1.5 'Segoe UI',system-ui,sans-serif}
+main,nav,header>div{margin:auto;width:min(1250px,91%)}header{color:#eff7f6;background:#112b32;padding:28px 0 32px}
+.brand,.meta,nav,.sub{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-size:16px;font-weight:650}.brand span{font-size:13px;margin-left:auto;color:#b5d1d1;font-weight:500}
+.brand svg{width:28px;height:28px;fill:#79e7c0}h1,h2,p{margin:0}h1{font-size:clamp(28px,4.1vw,50px);font-weight:600;letter-spacing:-.04em;line-height:1.16;margin:34px 0 10px}
+header p{max-width:760px;color:#c7dedd;line-height:1.6}strong{color:#94eacd}nav{padding:22px 0}input,select{font:inherit;color:inherit;border:1px solid #ccd2d7;padding:10px 14px;border-radius:9px;background:white;min-width:0}
+input{flex:1;max-width:470px}#count{font-weight:600;margin-left:auto;color:#43505b}
+article{display:grid;grid-template-columns:34px 1fr 1.15fr 204px;gap:22px;border-top:1px solid #d8dedc;padding:25px 0;align-items:start;break-inside:avoid}
+article[hidden]{display:none}.num{font:500 15px/1.5 Consolas,monospace;color:#63757c}.role,.read{overflow-wrap:anywhere}.meta{align-items:baseline;line-height:1.35;gap:7px;color:#087160}.meta span{font-size:12px;color:#6b747c}
+h2{font-weight:650;margin:5px 0 11px;line-height:1.28;font-size:19px;letter-spacing:-.018em}.sub,.source{color:#586573;font-size:13px}.source{text-underline-offset:3px}.source:hover{color:#046452}.read{font-size:14px;line-height:1.55}
+.check{color:#735120;font-size:13px;margin:8px 0 0;border-left:2px solid #dfbe87;padding-left:10px}.links{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.links a{display:block;text-align:center;color:#114944;text-decoration:none;font-size:12px;line-height:1.4;font-weight:600;border-radius:7px;border:1px solid #cad6d2;background:white;padding:9px 3px}
+.links a:first-child{color:white;background:#156658;border-color:#156658}.links a:hover{color:white;background:#12363a}footer{padding:30px 0 55px;color:#586573;border-top:1px solid #d8dedc}
+:focus-visible{outline:3px solid #19827e;outline-offset:3px}
+@media(max-width:1000px){article{grid-template-columns:26px 1fr 1.2fr;gap:15px}.links{grid-column:2/-1;grid-template-columns:repeat(4,1fr);max-width:490px}}
+@media(max-width:670px){article{grid-template-columns:23px 1fr;gap:10px}.read,.links{grid-column:2}.links{grid-template-columns:1fr 1fr}#count{margin-left:0;font-size:13px}input{flex:1 0 100%;max-width:none}select{margin-right:auto}.brand span{font-size:12px}nav{gap:8px;padding:16px 0}header p{font-size:14px}}
+@media print{body{background:white}nav,.links,footer{display:none}header{background:white;padding:0;color:#12252b}header p,header strong,.brand span{color:inherit}h1{font-size:24px;margin-top:12px}article{grid-template-columns:24px 1fr 1.3fr;gap:10px;padding:12px 0}.read,.check,h2{font-size:12px}main,header>div{width:100%}}
+</style></head>
+<body>
+<header><div>
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 0Q17.5 14.5 32 16Q17.5 17.5 16 32Q14.5 17.5 0 16Q14.5 14.5 16 0"/></svg>Astra Apply<span>Private review &nbsp;·&nbsp; @@DATE@@</span></div>
+<h1>@@TITLE@@</h1>
+<p><strong>@@COUNT@@ packages</strong> in review order. Open a document, check the points in amber and follow the source link to see the posting. This local copy cannot send applications.</p>
+</div></header>
+<nav aria-label="Filter packages"><input type="search" id="query" placeholder="Search employer, title, keyword or job ID" aria-label="Search packages"><select id="mode" aria-label="Work arrangement"><option value="">All locations</option><option>Remote</option><option>Hybrid</option><option>On-site</option></select><span aria-live="polite" id="count">@@COUNT@@ of @@COUNT@@ roles</span></nav>
+<main>@@CARDS@@<footer>Keep the extracted folders next to this page so the document links work. Dates are based on the source listings and may reflect an update. Check availability and eligibility before applying.</footer></main>
+<script>
+const query=document.getElementById('query'),mode=document.getElementById('mode'),rows=[...document.querySelectorAll('article')];
+function filter(){
+ const terms=query.value.trim().toLowerCase().split(/\s+/);
+ let visible=0;
+ for(const row of rows){
+  row.hidden=(mode.value&&mode.value!==row.dataset.mode)||!terms.every(t=>row.textContent.toLowerCase().includes(t));
+  if(!row.hidden)visible++;
+ }
+ document.getElementById('count').textContent=visible+' of '+rows.length+' roles';
+}
+query.addEventListener('input',filter);mode.addEventListener('change',filter);filter();
+</script>
+</body></html>

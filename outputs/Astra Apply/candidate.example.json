@@ -1,0 +1,100 @@
+{
+  "name": "Alex Example",
+  "master_sha256": "",
+  "master_role": "Analyst",
+  "official_title": "Analyst",
+  "skills": [
+    "SQL",
+    "Excel",
+    "Power BI",
+    "Python",
+    "Tableau",
+    "Data quality",
+    "Reporting",
+    "Dashboards",
+    "Project planning",
+    "Testing"
+  ],
+  "evidence": [
+    [
+      "Example Consulting",
+      "data analyst reporting dashboards",
+      "Reviewed sample dashboards for consistency.",
+      "Reviewed sample dashboards for consistency."
+    ],
+    [
+      "Example Consulting",
+      "consultant stakeholder adoption SAP ERP",
+      "Demonstrated a sample ERP workflow.",
+      "Demonstrated a sample ERP workflow."
+    ],
+    [
+      "Example Consulting",
+      "operations workflow",
+      "Mapped handoffs in an example process.",
+      "Mapped handoffs in an example process."
+    ],
+    [
+      "Example Consulting",
+      "validation analysis",
+      "Compared test inputs against expected results.",
+      "Compared test inputs against expected results."
+    ],
+    [
+      "Example Consulting",
+      "quality testing",
+      "Reported reproducible defects in a demo system.",
+      "Reported reproducible defects in a demo system."
+    ],
+    [
+      "Example Consulting",
+      "documentation",
+      "Created an example reference guide.",
+      "Created an example reference guide."
+    ],
+    [
+      "Sample Labs East",
+      "SQL data",
+      "Reviewed sample records with SQL.",
+      "Reviewed sample records with SQL."
+    ],
+    [
+      "Sample Labs East",
+      "automation",
+      "Automated checks on a demo dataset.",
+      "Automated checks on a demo dataset."
+    ],
+    [
+      "Demo Services",
+      "ETL",
+      "Documented a sample data pipeline.",
+      "Documented a sample data pipeline."
+    ],
+    [
+      "Demo Services",
+      "KPI reporting",
+      "Built charts from fictional sales figures.",
+      "Built charts from fictional sales figures."
+    ],
+    [
+      "Example Support",
+      "support",
+      "Classified example service requests.",
+      "Classified example service requests."
+    ],
+    [
+      "Example Support",
+      "metrics",
+      "Summarized response times for sample tickets.",
+      "Summarized response times for sample tickets."
+    ]
+  ],
+  "variants": {
+    "0": [
+      [
+        "reporting",
+        "Prepared sample reports for a demonstration."
+      ]
+    ]
+  }
+}

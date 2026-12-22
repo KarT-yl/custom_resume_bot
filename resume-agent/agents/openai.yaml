@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resume Agent"
+  short_description: "Tailor your one-page Word resume to a job posting"
+  default_prompt: "Use $resume-agent to tailor my resume to this job posting."

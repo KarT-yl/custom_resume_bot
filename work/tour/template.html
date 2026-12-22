@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra Apply · Guided tour</title>
+<style>
+@font-face{font-family:Inter;src:url(@font@)}@font-face{font-family:Display;src:url(@display@)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#11303277,transparent 45%),#080e18;color:#f4f8ff;font:15px/1.55 Inter,system-ui;--mint:#73f2d1;--line:#243140;--dim:#adbbcd}
+main{width:min(94%,1480px);margin:auto;padding-bottom:65px}header,.row,nav,.actions,.bar{display:flex;gap:14px;align-items:center}header,.bar{justify-content:space-between}header{height:72px;border-bottom:1px solid var(--line)}b,h1,h2{font-family:Display,system-ui;font-weight:800;letter-spacing:-.035em}b{font-size:21px}img{width:36px}.row{gap:10px}a,button,input{color:inherit;font:inherit}a{text-decoration:none}button,a,input{border:1px solid var(--line);border-radius:10px;padding:9px 15px;background:#131d2b;font-size:14px}button,a{cursor:pointer;font-weight:600}button:hover,a:hover{background:#1b3040;border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint)}button:disabled{opacity:.35;cursor:default}h1{font-size:clamp(34px,4vw,58px);line-height:1.07;margin:12px 0}h2{font-size:23px;margin:0}p{color:var(--dim);margin:0}small{color:var(--mint);font-weight:700;text-transform:uppercase;letter-spacing:.15em;font-size:11px}.intro{margin:32px 0 27px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(302px,25%);gap:20px}.panel,aside{border:1px solid var(--line);border-radius:18px;background:#0e1724;overflow:hidden}video{display:block;width:100%;aspect-ratio:16/9;background:black}nav{padding:14px 18px;justify-content:space-between;flex-wrap:wrap}#current{font-size:15px;font-weight:600}#number{margin-right:10px}.actions{gap:8px}aside{display:flex;flex-direction:column;padding:18px}#chapters{display:grid;grid-template-rows:repeat(7,1fr);flex:1;margin-top:10px;gap:4px}#chapters button,.jump{width:100%;display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;text-align:left;background:transparent;border-color:transparent;padding:10px 8px}time,.num{font:13px monospace;color:var(--dim)}#chapters button:hover,.jump:hover{background:#192636}#chapters [aria-current=true],.jump[aria-current=true]{background:#12312f;border-color:#2c6359;color:var(--mint)}[aria-current=true] time,[aria-current=true] .num{color:inherit}
+progress{width:100%;height:4px;accent-color:var(--mint);margin-top:16px}#live{padding:20px 24px;font-size:16px;line-height:1.7;color:#d0dbe8;border-top:1px solid var(--line)}.starter{padding:28px;margin:26px 0 38px;background:linear-gradient(110deg,#112d30,#101b2a)}.starter p{max-width:960px;margin-top:15px;color:#d9e6f2}#copy{color:#06211f;background:var(--mint);white-space:nowrap}.bar{flex-wrap:wrap}input{width:min(100%,340px)}.jump{grid-template-columns:56px 1fr;align-items:start;padding:18px;border-radius:12px;margin:6px 0}.jump time{padding-top:5px}.jump p{margin-top:5px;font-weight:400;line-height:1.65}h3{margin:30px 0 12px;border-bottom:1px solid var(--line);padding-bottom:12px;font-size:17px}.muted{color:var(--dim);font-size:13px}footer{border-top:1px solid var(--line);padding:24px 0;margin-top:30px}
+@media(max-width:950px){.layout{grid-template-columns:1fr}#chapters{grid-template-rows:auto}main{width:94%}.starter{padding:20px}header a{font-size:12px;padding:8px}.jump{padding:12px 6px;grid-template-columns:46px 1fr}#live{font-size:14px;padding:14px}nav{padding:12px}.intro{margin:22px 0}b{font-size:18px}}
+</style>
+<main>
+<header><div class="row"><img src="@logo@" alt=""><b>Astra Apply</b></div><a download href="Astra%20Apply%20Tour.mp4">Download video ↓</a></header>
+<section class="intro"><small>Product tour &nbsp; / &nbsp; 07:08</small><h1>From search to interview</h1><p>Follow a sample application through Astra Apply. See how to shortlist roles, tailor documents and decide what goes out.</p></section>
+<div class="layout">
+<div class="panel" id="player"><video controls playsinline preload="metadata" poster="@poster@" src="Astra%20Apply%20Tour.mp4"></video>
+<nav><div><small id="number"></small><span id="current"></span></div><div class="actions"><button id="prev">← Previous</button><button id="next">Next step →</button><button id="cc" aria-label="English captions" aria-pressed="false">CC</button></div></nav>
+<p id="live"></p></div>
+<aside><div class="bar"><h2>Chapters</h2><span id="position" class="muted"></span></div><div id="chapters"></div><progress max="427.75" value="0" aria-label="Video progress"></progress></aside>
+</div>
+<section class="panel starter"><div class="bar"><h2>Try your first search in Codex</h2><button id="copy">Copy request</button></div><p id="prompt">Use Astra Apply to find up to 30 new jobs in Chicago or remote in the U.S. that match my saved preferences. Remove duplicates, flag sponsorship restrictions and rank the matches. Prepare a tailored résumé and cover letter for each suitable role using my verified background. Show me the shortlist, document locations and anything that needs my input. Do not submit applications or contact employers.</p></section>
+<div class="bar"><h2>Explore all 31 steps</h2><input type="search" aria-label="Search the transcript" placeholder="Search the transcript…"></div>
+<div id="results"></div>
+<footer class="muted">Fictional candidate and sample job data · Synthesized narration · This offline guide has no access to your tracker. &nbsp; <a download href="Astra%20Apply%20Tour.srt">Captions ↓</a></footer>
+</main>
+<script>
+const [steps,cues]=@data@,q=s=>document.querySelector(s),v=q('video'),track=v.addTextTrack('captions','English','en');
+track.mode='hidden';
+for(let [a,b,s] of cues)track.addCue(new VTTCue(a,b,s));
+const syncCC=()=>{let on=track.mode==='showing';q('#cc').setAttribute('aria-pressed',on);q('#cc').style.color=on?'var(--mint)':''};
+v.textTracks.onchange=syncCC;
+q('#cc').onclick=()=>{track.mode=track.mode==='showing'?'hidden':'showing';syncCC()};
+let index=-1,chapter='',chapterId=-1;
+function jump(i){v.currentTime=steps[i].start+.05;v.play().catch(()=>{});update();if(q('#player').getBoundingClientRect().top<0||v.getBoundingClientRect().bottom>innerHeight)q('#player').scrollIntoView({block:'start'})}
+function button(i,cl,html){let b=document.createElement('button');b.className=cl;b.innerHTML=html;b.onclick=()=>jump(i);return b}
+function clock(t){return '<time>'+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'</time>'}
+steps.forEach((s,i)=>{if(s.ch){chapter=s.ch;chapterId++;q('#chapters').append(button(i,'','<span class="num">0'+(chapterId+1)+'</span><span>'+chapter+'</span>'+clock(s.start)))}s.group=chapter;s.id=chapterId});
+function search(){
+ let term=q('input').value.trim().toLowerCase(),last='',r=q('#results');r.replaceChildren();
+ steps.forEach((s,i)=>{if(!(s.group+' '+s.step+' '+s.script).toLowerCase().includes(term))return;
+ if(last!==s.group){let h=document.createElement('h3');h.textContent=last=s.group;r.append(h)}
+ let b=button(i,'jump',clock(s.start)+'<div>'+s.step+'<p>'+s.script+'</p></div>');b.dataset.step=i;r.append(b)});
+ if(!r.children.length)r.textContent='No matching steps. Try “profile” or “security”.';highlight()
+}
+function highlight(){document.querySelectorAll('.jump').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===index))}
+function update(){
+ q('progress').value=v.currentTime;let i=steps.findLastIndex(s=>s.start<=v.currentTime);if(i===index||i<0)return;index=i;
+ let s=steps[i];q('#current').textContent=s.step;q('#number').textContent=(i+1)+' / 31';q('#live').textContent=s.script;q('#prev').disabled=i===0;q('#next').disabled=i===30;
+ q('#position').textContent=(s.id+1)+' of 7';[...q('#chapters').children].forEach((b,j)=>b.setAttribute('aria-current',s.id===j));highlight()
+}
+v.ontimeupdate=v.onseeked=update;q('#prev').onclick=()=>jump(index-1);q('#next').onclick=()=>jump(index+1);q('input').oninput=search;search();update();
+function missing(){q('#live').textContent='Keep Astra Apply Tour.mp4 beside this HTML file. If you downloaded the ZIP, extract the whole folder before opening the guide.'}
+v.onerror=missing;if(v.error)missing();
+q('#copy').onclick=async()=>{let el=q('#prompt'),ok=true;try{await navigator.clipboard.writeText(el.textContent)}catch{let range=document.createRange();range.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(range);ok=document.execCommand('copy')}q('#copy').textContent=ok?'Copied ✓':'Press Ctrl+C';setTimeout(()=>q('#copy').textContent='Copy request',2500)}
+</script></html>
