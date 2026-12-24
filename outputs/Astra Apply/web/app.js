@@ -2,11 +2,11 @@
 const $=(s,e=document)=>e.querySelector(s), $$=(s,e=document)=>[...e.querySelectorAll(s)];
 const e=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 function icon(n,size=17,cls=''){return `<svg viewBox="0 0 24 24" aria-hidden="true" class="ico ${cls}" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[n]||glyphs.Circle}</svg>`}
-const views={overview:['Overview','LayoutDashboard'],discover:['Discover','Compass'],saved:['Saved jobs','Bookmark'],applications:['Applications','BriefcaseBusiness'],attention:['Needs attention','CircleDashed'],files:['Resume vault','FileStack'],inbox:['Inbox','Mail'],companies:['Companies','Building2'],analytics:['Analytics','ChartNoAxesColumn'],profile:['Profile & answers','UserRound'],settings:['Search settings','SlidersHorizontal']};
+const views={overview:['Overview','LayoutDashboard'],discover:['Discover','Compass'],saved:['Saved jobs','Bookmark'],applications:['Applications','BriefcaseBusiness'],attention:['Needs attention','CircleDashed'],files:['Resume vault','FileStack'],inbox:['Inbox','Mail'],companies:['Companies','Building2'],network:['Connections','Contact'],analytics:['Analytics','ChartNoAxesColumn'],profile:['Profile & answers','UserRound'],settings:['Search settings','SlidersHorizontal']};
 const names={new:'Discovered',saved:'Saved',ready:'Prepared',attention:'Needs attention',applying:'In progress',uncertain:'Verify receipt',applied:'Applied',interview:'Interview',rejected:'Rejected',closed:'Closed',offer:'Offer',archived:'Archived'};
 const processing=['queued','running','cancelling'],active=['new','saved','attention','ready'],submitted=['applied','interview','rejected','offer','closed'];
 const needsAttention=j=>['attention','uncertain'].includes(j.stage)||Boolean(j.inspectionIssue);
-const state={data:null,view:'overview',activeId:0,tab:'brief',q:'',mode:'',source:'',age:'',min:'',salary:'',sort:'match',filter:'matching',limit:30,chosen:new Set(),tracking:'all',mail:'all',jobSort:'match'};
+const state={data:null,net:null,people:'',view:'overview',activeId:0,tab:'brief',q:'',mode:'',source:'',age:'',min:'',salary:'',sort:'match',filter:'matching',limit:30,chosen:new Set(),tracking:'all',mail:'all',jobSort:'match'};
 const dialog=$('#dialog'),main=$('#main');
 const byId=id=>state.data.jobs.find(j=>j.id===Number(id)),money=n=>n?'$'+(n/1000).toLocaleString('en-US',{maximumFractionDigits:1})+'k':'';
 const pay=j=>j.pay_min&&j.pay_max?money(j.pay_min)+' – '+money(j.pay_max):j.pay_min?money(j.pay_min)+'+':j.pay_max?'Up to '+money(j.pay_max):'Not listed';
@@ -48,7 +48,7 @@ const close=()=>{if(dialog.contains($('#notices')))document.body.append($('#noti
 dialog.addEventListener('close',()=>{if(!dialog.open){if(dialog.contains($('#notices')))document.body.append($('#notices'));state.activeId=0;document.body.classList.remove('modal')}});
 dialog.addEventListener('click',ev=>{if(ev.target===dialog){const r=dialog.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)close()}});
 const modal=(title,body,cls='',foot='')=>show(`<div class="mhead"><h2>${e(title)}</h2>${ib('Close','close','X')}</div><div class="mbody">${body}</div>${foot?`<div class="mfoot">${foot}</div>`:''}`,cls);
-function resetFilters(){Object.assign(state,{q:'',mode:'',source:'',age:'',min:'',salary:'',sort:'match',filter:'matching',limit:30,tracking:'all'});state.chosen.clear()}
+function resetFilters(){Object.assign(state,{people:'',q:'',mode:'',source:'',age:'',min:'',salary:'',sort:'match',filter:'matching',limit:30,tracking:'all'});state.chosen.clear()}
 function go(v,props={}){close();resetFilters();Object.assign(state,{view:v},props);if(location.hash!=='#'+v)history.pushState({},'','#'+v);document.body.classList.remove('mobileMenu');render();scrollTo(0,0)}
 function route(){
  const fragment=location.hash.slice(1);
@@ -67,7 +67,7 @@ function sidebar(){
  const nav=v=>`<button class="nav ${state.view===v?'current':''}" data-a="go" data-v="${v}">${icon(views[v][1],18)}<span>${views[v][0]}</span>${num[v]?`<small>${num[v]}</small>`:''}</button>`;
  $('#sidebar').innerHTML=`<button class="logotype" data-a="go" data-v="overview"><img src="/logo.svg" alt=""><span>Crew Apply <b>Apply</b></span></button>
  <div class="navgroup"><label>WORKSPACE</label>${['overview','discover','saved','applications','attention'].map(nav).join('')}</div>
- <div class="navgroup"><label>LIBRARY</label>${['files','inbox','companies','analytics'].map(nav).join('')}</div>
+ <div class="navgroup"><label>LIBRARY</label>${['files','inbox','network','companies','analytics'].map(nav).join('')}</div>
  <div class="navgroup bottom"><label>ACCOUNT</label>${nav('profile')}${nav('settings')}</div>
  <button class="person" data-a="go" data-v="profile"><span class="avatar">${e((p.first[0]||'')+(p.last[0]||''))}</span><span><strong>${e(p.preferred||p.first)} ${e(p.last)}</strong><small>${e(p.city)}${p.state?', '+e(p.state):''}</small></span>${icon('ChevronsUpDown',15)}</button>`;
  $('#topbar').innerHTML=`<div class="topLeft">${ib('Menu','menu','Menu','','hamburger')}<span class="crumb">${icon(views[state.view][1],18)}${views[state.view][0]}</span></div>
@@ -91,12 +91,27 @@ function row(j,compact=false,selectable=false){
  const checked=state.chosen.has(j.id);
  return `<div class="jobrow ${compact?'compact':''} ${selectable?'selectable':''} ${checked?'chosen':''}" data-a="detail" data-id="${j.id}" tabindex="0" role="group" aria-label="${e(j.company+' '+j.role)}">
  ${selectable?`<input aria-label="Select ${e(j.role)}" class="jobCheck" type="checkbox" value="${j.id}" ${checked?'checked':''}>`:''}
- <div class="jobtitle">${brand(j.company)}<div><button class="role" data-a="detail" data-id="${j.id}" title="${e(j.title)}">${e(j.role)}</button><div class="company"><span>${e(j.company)}</span><i>·</i><span title="${e(j.location)}">${e(loc(j))}</span></div></div></div>
+ <div class="jobtitle">${brand(j.company)}<div><button class="role" data-a="detail" data-id="${j.id}" title="${e(j.title)}">${e(j.role)}</button><div class="company"><span>${e(j.company)}</span><i>·</i><span title="${e(j.location)}">${e(loc(j))}</span></div>${knows(j)}</div></div>
  <div class="money">${e(pay(j))}<small>${['Himalayas','Jobicy','Remotive','HiringCafe'].includes(j.source)?link(j.source,j.url,'feedlink'):!compact?e(j.source):''}</small></div>
  <div class="rank">${score(j)}</div>
  <div class="age" title="${date(j.posted)}">${ago(j.posted)}</div>
  ${compact?'':`<div class="status">${badge(j)}</div>`}
  ${ib(j.saved?'Unsave role':'Save role','save','Bookmark','data-id="'+j.id+'"',j.saved?'bookmarked':'')}</div>`
+}
+function knows(j){
+ const p=j.people;if(!p)return '';
+ const sent=p.asked.filter(x=>x!=='planned').length;
+ return `<div class="knows level${p.level}" title="${e(p.names.join(', '))}">${icon('Contact',12)} ${e(p.label)} · ${p.count} ${p.count===1?'person':'people'}${sent?' · asked':''}</div>`
+}
+function personLine(p,jobId){
+ const asked=p.asked,other=asked&&jobId&&asked.job!==jobId;
+ return `<div class="person-row"><div><strong>${e(p.name)}</strong><small>${e(p.position||p.headline||p.company)}${p.connected?' · connected '+e(p.connected):''}${other?' · asked about '+e(asked.role):''}</small></div>
+ ${tag(p.label,p.level>1?'green':'')}${link('Profile',p.url,'textbtn')}
+ ${asked&&!other?`<select aria-label="Referral status for ${e(p.name)}" data-ask="${asked.id}">${['planned','asked','replied','referred','declined','no answer'].map(x=>opt(x,x,asked.status)).join('')}</select>`:jobId?button('I asked them','markAsked','Send','small','data-person="'+p.id+'" data-job="'+jobId+'"'):''}</div>`
+}
+function peopleHere(d){
+ const list=d.people||[];
+ return `<h4>People you know at ${e(d.job.company)}</h4>${list.length?list.slice(0,8).map(p=>personLine(p,d.job.id)).join('')+(list.length>8?`<p class="hint">${list.length-8} more. See Connections.</p>`:''):'<p class="hint">Nobody saved for this company. Import your LinkedIn connections on the Connections page.</p>'}`
 }
 function jobheader(compact=false,selectable=false){
  return `<div class="jobrow jhead ${compact?'compact':''} ${selectable?'selectable':''}">${selectable?'<input type="checkbox" id="selectVisible" aria-label="Select visible jobs">':''}<span>Role & company</span><span class="money">Salary</span><span class="rank">Fit ${icon('Info',12)}</span><span class="age">Posted</span>${compact?'':'<span class="status">Status</span>'}<span></span></div>`
@@ -133,6 +148,7 @@ function filtered(){
      if(s.filter==='watch'&&(!j.why.includes('Watchlist')||j.stage==='archived'))return false;
    }
    if(s.view==='attention'&&!needsAttention(j))return false;
+   if(s.people&&(j.people?.level||0)<Number(s.people))return false;
    if(s.view==='applications'&&(s.tracking==='all'?!['ready','applied','applying','uncertain','interview','rejected','offer','closed','attention'].includes(j.stage):s.tracking!==j.stage))return false;
    if(s.mode&&j.mode!==s.mode||s.source&&!(j.sources||[j.source]).includes(s.source)||s.age&&Date.now()/1000-j.posted>+s.age*3600||s.min&&j.score<Number(s.min)||s.salary&&(!j.pay_max&&!j.pay_min||Math.max(j.pay_max||0,j.pay_min||0)<Number(s.salary)))return false;
    return includes(j,s.q)
@@ -164,6 +180,7 @@ function jobsPage(){
  ${select('Source','source',[['','All sources'],...[...new Set(s.data.jobs.flatMap(j=>j.sources||[j.source]))].sort().map(a=>[a,a])],s.source)}
  ${select('Posting date','age',[['','Any date'],[1,'Last hour'],[6,'6 hours'],[12,'12 hours'],[24,'24 hours'],[48,'48 hours'],[72,'72 hours'],[168,'7 days'],[720,'30 days']],s.age)}
  ${select('Salary','salary',[['','Any salary'],[60000,'$60k+'],[80000,'$80k+'],[90000,'$90k+'],[100000,'$100k+'],[120000,'$120k+'],[150000,'$150k+']],s.salary)}
+ ${select('Connections','people',[['','Anyone'],[1,'I know someone'],[2,'Same university'],[3,'University + employer']],s.people)}
  ${select('Fit score','min',[['','Any fit'],[50,'50+ fit'],[60,'60+ fit'],[70,'70+ fit'],[80,'80+ fit']],s.min)}
  ${select('Sort','sort',[['match','Best fit'],['recent','Newest first'],['added','Last added'],['salary','Highest pay'],['company','Company A–Z']],s.sort)}
  ${ib('Reset filters','reset','RotateCcw')}</div><div id="results">${listArea()}</div>`
@@ -230,6 +247,7 @@ function jobBrief(d){
  return `<div class="fitDetail"><span class="bigscore">${j.score}<small>/100</small></span><div><strong>Profile fit</strong><p>${e(j.why.join(' · ')||'Limited overlap')}</p></div></div>
  <p class="hint">This score weighs target titles, location, skill overlap, seniority and posting age. It does not predict an interview.</p>
  ${j.flags.length?`<div class="warn">${icon('AlertTriangle',17)}<div>${j.flags.map(e).join('<br>')}</div></div>`:''}
+ ${peopleHere(d)}
  ${j.skills.length?`<h4>Matched skills</h4><div class="tags">${j.skills.map(x=>tag(x,'green')).join('')}</div>`:''}
  ${j.gaps.length?`<h4>Terms to verify</h4><div class="tags">${j.gaps.map(x=>tag(x)).join('')}</div><p class="hint">Mentioned in the posting and absent from your master resume.</p>`:''}
  ${r.brief.duties.length?`<h4>From the posting</h4><ul>${r.brief.duties.map(x=>`<li>${e(x)}</li>`).join('')}</ul>`:''}
@@ -365,15 +383,29 @@ function inboxPage(){
  ${tabs([['all','All messages'],['security','Security review'],['new','Unread'],['received','Receipts'],['interview','Interviews'],['offer','Offers'],['rejected','Rejections']],state.mail,'mailTab')}
  <div class="panel">${mail.map(m=>`<button class="message" data-a="mailDetail" data-key="${m.id}">${icon(m.reviewed?'MailCheck':'Mail',19)}<div><strong>${e(m.subject)}</strong><small>${e(m.sender)} · ${e(byId(m.job)?.company||'Unassigned')}</small></div>${tag(m.category)}<time>${date(m.ts)}</time></button>`).join('')||blank('Inbox','No messages here','When a matching employer replies, you’ll see the related job and its saved documents here.',button('Gmail options','mailOptions','Mail'))}</div>`
 }
+function networkPage(){
+ const n=state.net;
+ const head=heading('Connections','Who you know at the companies you are looking at. Saved on this PC only.',button('Import Connections.csv','importPeople','Import','primary'));
+ if(!n){loadNetwork().catch(fail);return head+'<div class="panel"><p>Loading…</p></div>'}
+ const stats=[['University + '+(state.data.profile.employer||'employer'),n.levels['3']],['Same university',n.levels['2']],['Other connections',n.levels['1']],['Saved in total',n.total]];
+ return head+
+ `<div class="metrics">${stats.map(([t,c])=>`<div class="panel netStat"><span>${e(t)}</span><strong>${c.toLocaleString()}</strong></div>`).join('')}</div>
+ ${n.total<500?`<div class="info">${icon('Info',20)}<div><strong>This list is partial</strong><p>In LinkedIn: Settings, Data privacy, Get a copy of your data, choose Connections. Then import the Connections.csv they email you.</p></div></div>`:''}
+ <form id="whoForm" class="filters"><label class="search">${icon('Search',16)}<input name="company" aria-label="Company" placeholder="Who do I know at…" autocomplete="off" required></label><button class="btn">Look up</button></form><div id="whoResults"></div>
+ ${n.asks.length?section('Referral requests',n.asks.map(a=>`<div class="person-row"><div><strong>${e(a.name)}</strong><small>${e(a.company)} · ${e(a.role)} · ${date(a.asked)}</small></div>${button('Open job','detail','ArrowRight','small','data-id="'+a.job+'"')}<select aria-label="Referral status for ${e(a.name)}" data-ask="${a.id}">${['planned','asked','replied','referred','declined','no answer'].map(x=>opt(x,x,a.status)).join('')}</select></div>`).join('')):''}
+ ${section('Companies with a saved job and someone you know',n.companies.map(c=>`<details class="netCompany"><summary><strong>${e(c.company)}</strong> ${tag(c.people[0].label,c.level>1?'green':'')} <span class="muted">${c.count} ${c.count===1?'person':'people'} · ${c.jobs.length} ${c.jobs.length===1?'job':'jobs'}</span></summary>${c.people.map(p=>personLine(p)).join('')}<div class="buttons">${c.jobs.slice(0,4).map(j=>button(j.role,'detail','ArrowRight','small','data-id="'+j.id+'"')).join('')}</div></details>`).join('')||'<p class="hint">No matches yet.</p>')}
+ ${n.best.length?section('Your best connections',n.best.map(p=>personLine(p)).join('')):''}`
+}
+async function loadNetwork(){state.net=await api('network');if(state.view==='network')render()}
 function render(){
  const v=state.view;if(!state.data)return;
  document.title='Crew Apply · '+views[v][0];sidebar();
- main.innerHTML=({overview,discover:jobsPage,saved:jobsPage,attention:jobsPage,applications:jobsPage,files:vault,inbox:inboxPage,settings:settingsPage,profile:profilePage,companies,analytics})[v]();
+ main.innerHTML=({overview,discover:jobsPage,saved:jobsPage,attention:jobsPage,applications:jobsPage,files:vault,network:networkPage,inbox:inboxPage,settings:settingsPage,profile:profilePage,companies,analytics})[v]();
  syncChecks()
 }
 let lastVersion='';
 async function load(paint=true){
- const d=await api('state');state.data=d;lastVersion=versionOf(d);if(paint)render();queueUI(d.tasks)
+ const d=await api('state');state.data=d;state.net=null;lastVersion=versionOf(d);if(paint)render();queueUI(d.tasks)
 }
 function versionOf(d){return [d.history[0]?.id,d.jobs.filter(j=>j.preflight).map(j=>j.preflight.group).join('.'),d.jobs.length,d.files.length,d.mail.length,d.tasks[0]?.updated,d.tasks[0]?.status,d.attempts[0]?.status].join('/')}
 function queueUI(tasks){$('#queue').innerHTML=tasks.filter(a=>processing.includes(a.status)).map(a=>`<div class="task"><div class="between"><strong>${icon('LoaderCircle',15,'spin')} ${e(a.kind)} · ${a.current}/${a.total}</strong>${a.kind!=='connect'?ib('Stop after current item','stop','X','data-id="'+a.id+'"'):''}</div><span>${e(a.info)}</span><div class="progress"><i style="width:${Math.round(100*a.current/a.total)}%"></i></div></div>`).join('')}
@@ -482,6 +514,8 @@ async function handle(el){
  const {a,v,co,key}=el.dataset,id=Number(el.dataset.id||state.activeId),s=state,d=s.data,j=byId(id);
  switch(a){
   case 'close':return close();
+  case 'markAsked':await api('referral',{job:Number(el.dataset.job),person:Number(el.dataset.person)});await load();await detail(Number(el.dataset.job),s.tab);return toast('Recorded. Nothing was sent.');
+  case 'importPeople':return modal('Import connections',`<form id="peopleForm"><p>Choose the Connections.csv from your LinkedIn data export. It is read on this PC. Email addresses are not kept.</p><label class="field"><span>Connections.csv · up to 2.8 MB</span><input type="file" name="file" required accept=".csv,text/csv"></label>${saveRow('Import')}</form>`);
   case 'menu':return document.body.classList.toggle('mobileMenu');
   case 'shortlist':return openList(key);
   case 'go':return go(v);
@@ -597,6 +631,13 @@ async function submitForm(form){
  case 'editAnswerForm':await api('answer',{id:idx,label:x.label,value:x.answer});return detail(idx,'form');
  case 'manualReceipt':await updateJob(idx,'manual',x.proof);return detail(idx,'notes');
  case 'resolveForm':if(!x.status)throw Error('Choose a verified outcome.');await api('resolve',{id:idx,found:x.status==='yes',proof:x.proof});await load();return detail(idx,'notes');
+ case 'peopleForm':{
+   if(!x.file?.size||x.file.size>2800000)throw Error('Choose a Connections.csv under 2.8 MB.');
+   const r=await api('connections',{csv:await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(x.file)})});
+   close();await load();return toast(r.added+' added, '+r.updated+' updated')}
+ case 'whoForm':{
+   const r=await api('who',{company:x.company});
+   $('#whoResults').innerHTML=section(r.people.length+' at '+e(r.company),r.people.map(p=>personLine(p)).join('')||'<p class="hint">Nobody saved for this company.</p>');return}
  case 'connectForm':if(x.file.size>25000)throw Error('Use a Google desktop client JSON.');return start('connect',{credentials:JSON.parse(await x.file.text())});
  case 'emailForm':{
    if(x.eml?.size>2000000)throw Error('Choose a file under 2 MB.');
@@ -636,6 +677,7 @@ document.addEventListener('change',ev=>{
   inputs.forEach(x=>{x.checked=el.checked;if(x.checked)state.chosen.add(+x.value);else state.chosen.delete(+x.value);x.closest('.jobrow').classList.toggle('chosen',x.checked)});syncChecks()
  }
  if(el.id==='changeStage')updateJob(state.activeId,'stage',el.value).catch(fail)
+ if(el.dataset.ask)api('referral',{ask:Number(el.dataset.ask),status:el.value}).then(async()=>{await load(!dialog.open);toast('Referral status saved')}).catch(fail)
 });
 state.view=route();
 load().then(()=>{linkedJob();return state.data.tasks.filter(t=>processing.includes(t.status)).forEach(t=>{tracked.add(t.id);monitor(t.id)})}).catch(err=>{main.innerHTML=blank('Wifi','Workspace unavailable',e(err.message),'<button class="btn" id="retry">Retry</button>');$('#retry').onclick=()=>location.reload()});

@@ -229,6 +229,13 @@ def init():
         CREATE TABLE IF NOT EXISTS attempts(id INTEGER PRIMARY KEY,job INTEGER REFERENCES jobs,ts INTEGER,
             batch TEXT, status TEXT, snapshot TEXT, evidence TEXT DEFAULT '', detail TEXT DEFAULT '');
         CREATE UNIQUE INDEX IF NOT EXISTS submitted_once ON attempts(job) WHERE status IN ('sending','uncertain','confirmed');
+        CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+            headline TEXT DEFAULT '', company TEXT DEFAULT '', position TEXT DEFAULT '', location TEXT DEFAULT '',
+            connected TEXT DEFAULT '', school INTEGER DEFAULT 0, coworker INTEGER DEFAULT 0,
+            chatted INTEGER DEFAULT 0, updated INTEGER);
+        CREATE TABLE IF NOT EXISTS asks(id INTEGER PRIMARY KEY, person INTEGER REFERENCES people,
+            job INTEGER REFERENCES jobs, company TEXT, role TEXT, asked INTEGER, status TEXT DEFAULT 'asked',
+            note TEXT DEFAULT '', UNIQUE(person,job));
         """)
     with conn(True) as db:
         # Saved settings hide new default titles. Add these two once, so removing them later is respected.

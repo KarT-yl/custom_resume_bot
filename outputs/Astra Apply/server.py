@@ -4,7 +4,7 @@ from urllib.parse import urlsplit,quote
 import json,mimetypes,os,threading,sys,time,base64,secrets,traceback,io,zipfile
 from core import (ROOT,HOME,conn,init,digest,config_update,action,event,now,read_job,stage,Path)
 import workspace as ws
-import sources,applications,answers,inbox,shortlists
+import sources,applications,answers,inbox,shortlists,connections
 
 PORT=int(os.getenv('ASTRA_PORT','48771'))
 WEB=ROOT/'web'
@@ -60,6 +60,14 @@ def post_action(server,path,d):
                     if j['stage']=='new':stage(db,idx,'saved')
                 n+=1
             return {'count':n}
+    elif path=='connections':
+        raw=base64.b64decode(d['csv'],validate=True).decode('utf-8-sig',errors='replace')
+        return connections.add(connections.parse_csv(raw))
+    elif path=='referral':
+        if d.get('ask'):return connections.set_status(int(d['ask']),d['status'])
+        return connections.mark(int(d['job']),int(d['person']),d.get('status','asked'))
+    elif path=='who':
+        with conn() as db:return {'company':str(d['company'])[:140],'people':connections.at(db,str(d['company'])[:140])[:60]}
     elif path=='answer':answers.set_answer(int(d['id']),d['label'],d.get('value',''))
     elif path=='alerts':
         from alerts import extract
@@ -114,6 +122,7 @@ class Handler(BaseHTTPRequestHandler):
                 if type(d)!=dict:raise ValueError('Expected an object.')
                 return self.reply(post_action(self.server,suffix,d))
             if suffix=='state':return self.reply(ws.snapshot())
+            if suffix=='network':return self.reply(connections.overview())
             if suffix.startswith('job/'):return self.reply(ws.detail(int(suffix[4:])))
             if suffix.startswith('task/'):return self.reply(self.server.jobs.poll(int(suffix[5:])))
             return self.reply({'error':'Unknown dashboard command'},code=404)

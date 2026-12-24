@@ -1,7 +1,7 @@
 """Services shared by the dashboard and Codex skill."""
 from core import *
 import threading,traceback,concurrent.futures,collections
-import applications, inbox, sources, tailoring, answers, shortlists
+import applications, inbox, sources, tailoring, answers, shortlists, connections
 active_stages=('new','saved','ready','attention')
 def list_jobs(db):
     p=preferences(db)
@@ -20,6 +20,7 @@ def list_jobs(db):
             j['inspectionIssue']='Security review needed'
         for k in ['description','questions','aliases','binding','fingerprint','identity','note']:j.pop(k,None)
         jobs.append(j)
+    connections.annotate(db,jobs)
     return sorted(jobs,key=lambda j:(-j['score'],-j['posted'],j['id']))
 def qualifies_now(j,p):
     return qualifies(j,p) and not(j.get('expires') and j['expires']<now()) and j['score']>=p['minScore']
@@ -76,7 +77,7 @@ def detail(idx):
         if safeguards.blocked(j.get('safety')):
             j['description']='Content withheld for review. '+safeguards.reason(j['safety'])
             j.pop('questions',None)
-        return dict(job=j,review=review,
+        return dict(job=j,review=review,people=connections.at(db,j['company'],idx),
             events=[dict(r) for r in db.execute('select * from events where job=? order by id desc',(idx,))],
             attempts=[dict(id=r['id'],ts=r['ts'],status=r['status'],detail=r['detail'],snapshot=json.loads(r['snapshot']),hasProof=bool(r['evidence'])) for r in db.execute('select * from attempts where job=? order by id desc',(idx,))])
 def maintenance():

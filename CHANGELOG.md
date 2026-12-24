@@ -1,5 +1,12 @@
 # Changelog
 
+## 23 December 2026
+
+**New**
+- Connections: import LinkedIn's Connections.csv, see who you know at each job's company, and record referral requests and replies. Nothing is sent for you.
+- Jobs where you know someone rank higher. A connection never makes an unqualified job count as a match.
+- New commands: `who`, `network`, `people-import`, `referral`.
+
 ## 22 December 2026
 
 **New**

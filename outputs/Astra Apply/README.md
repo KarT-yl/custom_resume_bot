@@ -77,6 +77,10 @@ Checks are heuristic. They can miss a novel attack, a policy on another page, in
 
 The design follows the [OWASP prompt injection guidance](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html), [OWASP guidance for AI agents](https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html) and [OpenAI’s explanation of prompt injections](https://openai.com/safety/prompt-injections/). Employer rules vary by hiring stage, as illustrated by [Anthropic](https://www.anthropic.com/candidate-ai-guidance) and [ServiceNow](https://careers.servicenow.com/using-ai-during-the-hiring-process/).
 
+## Connections
+
+Crew Apply can use who you know. Download your data from LinkedIn (Settings, Data privacy, Get a copy of your data, Connections) and import `Connections.csv` on the Connections page, or run `people-import`. Jobs at a company where you know someone rank higher and show their names. People from your university, and those who also share an employer you name, rank above other connections. Mark who you asked and what came of it. Nothing is sent for you, and a connection never makes an unqualified job count as a match. The list stays in the local database. The university and shared-employer marks are not in LinkedIn's export; add them with a JSON import (`school`, `coworker`).
+
 ## Storage and maintenance
 
 The app requires the Windows Codex runtime, Microsoft Edge, Word and the installed resume-agent master. Keep this folder together with the launcher. The skill at `%USERPROFILE%\.codex\skills\job-agent` stores a pointer to this folder. If moved, run `integration/install.py` with the bundled Python to refresh it.

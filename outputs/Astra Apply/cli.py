@@ -1,7 +1,7 @@
 """Codex command interface. All commands print JSON. Live sends are only reachable through apply."""
 import sys, argparse, json, os, traceback
 from pathlib import Path
-import core, sources, tailoring, workspace, applications, answers, inbox
+import core, sources, tailoring, workspace, applications, answers, inbox, connections
 from core import now,conn,read_job,dump,profile,preferences,init
 def input_json(value):
     if value=='-':return json.load(sys.stdin)
@@ -14,8 +14,13 @@ def get_ids(v):
 def cli():
     parser=argparse.ArgumentParser(description='Crew Apply · local job workspace')
     cmd=parser.add_subparsers(dest='op',required=True)
-    for name in ['doctor','status','profile','settings','mail-query','inbox','sync','applications','boards']:
+    for name in ['doctor','status','profile','settings','mail-query','inbox','sync','applications','boards','network']:
         cmd.add_parser(name)
+    p=cmd.add_parser('who',help='People you know at a company, best first');p.add_argument('company',help='Company name, or #job ID')
+    p=cmd.add_parser('people-import',help="LinkedIn's Connections.csv, or a JSON list of people");p.add_argument('file')
+    p=cmd.add_parser('referral',help='Record a referral request. Sends nothing.')
+    p.add_argument('id',type=int);p.add_argument('person',help='LinkedIn profile address or slug')
+    p.add_argument('--status',default='asked',choices=connections.STATUSES);p.add_argument('--note',default='')
     for name in ['list','find']:
         p=cmd.add_parser(name)
         p.add_argument('--limit',type=int,default=30)
@@ -64,6 +69,18 @@ def cli():
         import page_reader as reader
         return reader.mapped(a.ids,a.inspect) if a.op=='map' else reader.summary(sources.from_url(a.url))
     if a.op=='doctor':return workspace.diagnostics()
+    if a.op=='network':return connections.overview()
+    if a.op=='who':
+        with conn() as db:
+            job=int(a.company[1:]) if a.company.startswith('#') and a.company[1:].isdigit() else None
+            company=read_job(db,job)['company'] if job else a.company
+            people=connections.at(db,company,job)
+        return dict(company=company,count=len(people),people=people[:40])
+    if a.op=='people-import':
+        path=Path(a.file)
+        if path.suffix.lower()=='.csv':return connections.add(connections.parse_csv(path.read_text(encoding='utf-8-sig',errors='replace')))
+        return connections.add(input_json(a.file))
+    if a.op=='referral':return connections.mark(a.id,a.person,a.status,a.note)
     if a.op=='status':
         d=workspace.snapshot()
         return dict(jobs=len(d['jobs']),matches=sum(x['matches'] and x['stage'] in workspace.active_stages for x in d['jobs']),
@@ -107,7 +124,7 @@ def cli():
             ident=(core.company_key(j['company']),core.words(j['role']))
             if a.unique and ident in seen:continue
             seen.add(ident)
-            out.append({k:j[k] for k in ['id','company','role','location','mode','score','skills','gaps','flags','safety','pay_min','pay_max','source','stage','url','posted'] if k in j})
+            out.append({k:j[k] for k in ['id','company','role','location','mode','score','skills','gaps','flags','safety','pay_min','pay_max','source','stage','url','posted','people'] if k in j})
         response=dict(scan=run,count=len(out),jobs=out[:max(0,a.limit)])
         if run and a.prepare:
             response['packages']=workspace.prepare_best([j['id'] for j in out],min(a.prepare,max(0,a.limit)))
