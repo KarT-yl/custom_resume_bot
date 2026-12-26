@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Mock plain application (invented employer)</title>
+<header><form role="search"><input type="search" placeholder="Search"><input name="q" aria-label="Keyword"></form></header><h1>Apply to Example Co</h1>
+<form id="f"><div style="position:absolute;left:-9999px"><label>Leave this field blank<input name="hp_url"></label></div>
+<div><span id="fn">First name</span><strong>*</strong><input aria-labelledby="fn" aria-required="true"></div><p>Last Name *</p><input name="ln" required>
+<label for="em">Email *</label><input id="em" type="email" required><label for="ph">Phone</label><input id="ph" type="tel">
+<fieldset role="radiogroup" aria-labelledby="ql"><span id="ql">Are you legally authorized to work in the United States?</span><div role="radio" aria-checked="false" aria-required="true" aria-labelledby="ql o1"><label><input type="radio" name="QA_1" aria-hidden="true" value="true"><span id="o1">YES</span></label></div><div role="radio" aria-checked="false" aria-required="true" aria-labelledby="ql o2"><label><input type="radio" name="QA_1" aria-hidden="true" value="false"><span id="o2">NO</span></label></div></fieldset>
+<p>Will you now or in the future require sponsorship?</p><div><label><input type="radio" name="sp" value="1" required>Yes</label><label><input type="radio" name="sp" value="0" required>No</label></div>
+<fieldset><legend>Which tools do you use?</legend><label><input type="checkbox" name="t1">Excel</label><label><input type="checkbox" name="t2">SQL</label></fieldset>
+<fieldset><legend>Previous employer</legend><label for="pc">City</label><input id="pc"><label for="pp">Phone</label><input id="pp"></fieldset>
+<label for="cb">Country *</label><button type="button" id="cb" aria-haspopup="listbox" aria-controls="lb" aria-required="true">Select...</button><ul id="lb" role="listbox" hidden><li role="option">Canada</li><li role="option">United States</li></ul>
+<x-field></x-field><iframe id="fr" height="60"></iframe><div role="checkbox" aria-checked="false" aria-labelledby="pp1"><input type="checkbox" name="privacy_policy" aria-hidden="true"><span id="pp1">I consent to the processing of my data</span></div>
+<span id="r1">Resume</span><span id="r2">Choose file</span><input type="file" aria-labelledby="r1 r2" aria-required="true"><button>Submit</button></form>
+<script>
+f.onsubmit = e => e.preventDefault(); cb.onclick = () => { lb.hidden = !lb.hidden; }; lb.onclick = e => { cb.textContent = e.target.textContent; lb.hidden = true; };
+document.querySelectorAll('[role=radio]').forEach(d => d.querySelector('input').onchange = () => document.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', String(x === d))));
+document.querySelector('x-field').attachShadow({ mode: 'open' }).innerHTML = '<label for="li">LinkedIn profile</label><input id="li">'; fr.srcdoc = '<label for="g">Current company</label><input id="g">';
+</script><script src="../core.js"></script><script src="../adapters/generic.js"></script>

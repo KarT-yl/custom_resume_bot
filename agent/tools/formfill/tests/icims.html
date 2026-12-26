@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Mock iCIMS application (invented employer)</title><input type="text" placeholder="Search jobs">
+<iframe id="icims_content_iframe" name="icims_content_iframe" width="900" height="900"></iframe>
+<script>
+const r = (l, h) => `<div class="iCIMS_TableRow"><div class="iCIMS_InfoField">${l}</div><div class="iCIMS_InfoData">${h}</div></div>`;
+const list = (id, ajax, opts) => `<select id="${id}" icimsdropdown-enabled="1" style="display:none"></select><a href="javascript:void(0)" id="${id}_icimsDropdown"><span id="${id}_fakeSelected_icimsDropdown"><span class="dropdown-placeholder">- Make a Selection -</span></span></a><div id="${id}_icimsDropdown_ctnr" hidden data-opts="${opts}" data-ajax="${ajax}"><input class="dropdown-search" type="text"><ul class="dropdown-results"></ul></div>`;
+document.getElementById('icims_content_iframe').srcdoc = `<form id="profileForm"><div class="iCIMS_Header">Candidate Profile</div>` + r('Resume', '<input type="file" id="PersonProfileFields.Resume_File">') + r('Login*', '<input id="login" required>') + r('Password*', '<input type="password">')
+ + r('Legal First Name*', '<input name="rcf1">') + r('Legal Last Name*', '<input name="rcf2">') + r('Email*', '<input name="rcf3" type="email">')
+ + `<fieldset class="iCIMS_CollectionGroup"><legend>Phones (1)</legend>` + r('Type*', '<select name="pt"><option value="">- Make a Selection -</option><option>Home</option><option>Mobile</option></select>') + r('Number*', '<input name="pn">') + '</fieldset>'
+ + `<fieldset class="iCIMS_CollectionGroup"><legend>Addresses (1)</legend>` + r('Address*', '<input name="a1">') + r('Country*', list('ctry', 0, 'Canada|United States')) + r('State/Province', list('st', 1, 'Alabama|Texas|Utah')) + '</fieldset>'
+ + `<div id="exp"><fieldset class="iCIMS_CollectionGroup"><legend>Work Experience (1)</legend>` + r('Employer*', '<input name="e1">') + r('Job Title*', '<input name="t1">') + `</fieldset></div><a href="javascript:void(0)" id="more">Add More (Work Experience)</a>`
+ + r('Are you legally authorized to work in the United States?*', '<input type="radio" name="w" id="w1" value="1"><label for="w1">Yes</label><input type="radio" name="w" id="w2" value="2"><label for="w2">No</label>')
+ + r('Available from', '<label for="m">Month</label><select id="m"><option></option><option>January</option></select><label for="y">Year</label><input id="y">')
+ + '<button type="submit">Submit Profile</button></form>' + `<scr` + `ipt>
+document.querySelector('form').onsubmit=e=>e.preventDefault();
+document.getElementById('more').onclick=()=>{const g=document.querySelector('#exp fieldset').cloneNode(true);g.querySelectorAll('input').forEach(i=>i.value='');document.getElementById('exp').append(g)};
+document.querySelectorAll('[icimsdropdown-enabled]').forEach(s=>{const c=document.getElementById(s.id+'_icimsDropdown_ctnr'),a=document.getElementById(s.id+'_icimsDropdown'),f=document.getElementById(s.id+'_fakeSelected_icimsDropdown'),u=c.querySelector('ul'),q=c.querySelector('input'),all=c.dataset.opts.split('|');
+const show=l=>{u.innerHTML='';l.forEach(o=>{const li=document.createElement('li');li.className='dropdown-result';li.textContent=o;li.onclick=()=>{f.textContent=o;c.hidden=true};u.append(li)})};
+a.onclick=()=>{c.hidden=!c.hidden;show(c.dataset.ajax=='1'?[]:all)};q.oninput=()=>setTimeout(()=>show(all.filter(o=>o.toLowerCase().includes(q.value.toLowerCase()))),200);q.onkeydown=e=>{if(e.key=='Escape')c.hidden=true}});</scr` + `ipt>`;
+</script><script src="../core.js"></script><script src="../adapters/icims.js"></script>

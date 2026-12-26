@@ -1,0 +1,81 @@
+<!doctype html><meta charset="utf-8"><title>Mock Ashby application (Example Co, invented data)</title>
+<style>body{font:15px sans-serif;max-width:640px;margin:20px auto}[data-field-path]{margin:16px 0}label{display:block}.off,input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+[aria-pressed=true]{background:#46f;color:#fff}.pop{border:1px solid #888;background:#fff}._input_1svni_78{position:absolute;opacity:0;pointer-events:none}.badge{position:fixed;right:0;bottom:0;width:256px;height:60px;visibility:hidden}</style>
+<h1>Example Co: Mock role</h1>
+<div class="ashby-application-form-autofill-pane"><div class="ashby-application-form-autofill-input-root"><input type="file" id="autofill"><button>Upload file</button>
+<div class="ashby-application-form-autofill-input-pending-layer" data-state="hidden" style="visibility:hidden">Parsing your resume...</div></div></div>
+<div class="_jobPostingForm_x ashby-application-form-container" id="main"></div>
+<div class="ashby-survey-form-container"><div class="ashby-application-form-container" id="survey"></div><div class="ashby-application-form-container" id="consent"></div></div>
+<button class="ashby-application-form-submit-button" onclick="window.submitted++">Submit Application</button>
+<div class="grecaptcha-badge badge"><iframe title="reCAPTCHA" src="about:blank#recaptcha" width="256" height="60"></iframe></div>
+<script>
+// Behaves like the live Ashby page as read from its own script on 25 December 2026: values live in state and are
+// "saved" after each change, unpicked text is dropped on blur, yes/no buttons and the calendar toggle off when repeated.
+window.submitted = 0; const saved = window.saved = {}; window.saves = 0;
+const FORM = '11111111-2222-4333-8444-555555555555', P = 'ashby-application-form-';
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : v === true ? e.setAttribute(k, '') : v !== false && v != null && e.setAttribute(k, v); e.append(...kids.filter(k => k != null)); return e; };
+const save = (path, v) => { saved[path] = v; saves++; };
+const title = (path, text, req) => h('label', { class: `_heading_f7cvd_52 ${req ? '_required_f7cvd_91' : ''} _label_1jxsh_42 ${P}question-title`, for: path }, text);
+const entry = (path, text, req, desc, ...kids) => h('div', { class: `_fieldEntry_1jxsh_28 ${P}field-entry`, 'data-field-path': path, 'data-field-entry-id': FORM + '_' + path }, title(path, text, req), desc && h('div', { class: P + 'question-description' }, h('p', {}, desc)), ...kids);
+const text = (path, label, req, type = 'text', desc) => { let t; const el = h(type === 'area' ? 'textarea' : 'input', { id: path, name: path, required: req, placeholder: 'Type here...', class: P + 'input-text', type: type === 'area' ? null : type, oninput: () => { clearTimeout(t); t = setTimeout(() => save(path, el.value), 500); }, onfocusout: () => { clearTimeout(t); if (saved[path] !== el.value && (el.value || saved[path])) save(path, el.value); } }); return entry(path, label, req, desc, h('div', {}, el)); };
+const file = (path, label, req) => entry(path, label, req, null, h('div', { role: 'presentation', class: P + 'input-file' }, h('input', { type: 'file', id: path, required: req }), h('button', {}, 'Upload File')));
+const yesno = (path, label, req, desc) => { let v; const box = h('input', { type: 'checkbox', class: '_input_1svni_78', tabindex: '-1', name: path });
+  const b = ['yes', 'no'].map(o => h('button', { type: 'button', 'aria-pressed': 'false', 'data-option': o, class: P + 'input-yesno-option', onclick: () => { const w = o === 'yes'; v = v === w ? undefined : w; box.checked = v === true; b.forEach(x => x.setAttribute('aria-pressed', String(v !== undefined && (x.dataset.option === 'yes') === v))); save(path, v); } }, o === 'yes' ? 'Yes' : 'No'));
+  return entry(path, label, req, desc, h('div', { role: 'group', class: P + 'input-yesno' }, ...b, box)); };
+const group = (path, label, req, opts, many, desc) => { const kind = many ? 'checkbox' : 'radio', id = FORM + '_' + path;
+  return h('div', { 'data-field-path': path, 'data-field-entry-id': id }, h('fieldset', { class: `_fieldEntry_1jxsh_28 ${P}input-${kind}-group` }, title(path, label, req), desc && h('div', { class: P + 'question-description' }, desc),
+    ...opts.map((o, i) => h('div', { class: `${P}input-${kind}-group-option` }, h('span', {}, h('input', { type: kind, id: `${id}-labeled-${kind}-${i}`, name: many ? o : id, onchange: e => save(path, many ? [...e.target.closest('fieldset').querySelectorAll(':checked')].map(x => x.name) : o) })), h('label', { for: `${id}-labeled-${kind}-${i}`, class: `${P}input-${kind}-group-option-label` }, o))))); };
+let popN = 0;
+const combo = (onpick, source, delay, placeholder = 'Start typing...', show = o => [o]) => {
+  let chosen = '', query = '', pop = null, results = delay ? [] : source(''), timer;
+  const el = h('input', { role: 'combobox', class: P + 'input-autocomplete', placeholder, 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-haspopup': 'listbox' });
+  const close = () => { if (pop) pop.remove(); pop = null; el.setAttribute('aria-expanded', 'false'); el.removeAttribute('aria-controls'); };
+  const draw = busy => { if (!pop) { pop = h('div', { id: ':r' + ++popN + ':', role: 'listbox', class: 'pop' }); document.body.append(pop); el.setAttribute('aria-expanded', 'true'); el.setAttribute('aria-controls', pop.id); }
+    const box = h('div', { class: P + 'input-autocomplete-popup', 'data-loading': busy, 'data-empty': !busy && !results.length }); if (busy) box.append('Loading...'); else if (!results.length) box.append('No results');
+    else results.forEach(o => box.append(h('div', { role: 'option', class: P + 'input-autocomplete-popup-result', onclick: () => { chosen = o; onpick(o); el.value = o; close(); query = ''; results = delay ? [] : source(''); el.focus(); } }, ...show(o)))); pop.replaceChildren(box); };
+  const search = () => { clearTimeout(timer); if (!delay) { results = source(query); return draw(false); } draw(true); timer = setTimeout(() => { results = source(query); if (pop) draw(false); }, delay); };
+  el.addEventListener('input', () => { query = el.value; if (!query) { chosen = ''; onpick(null); return; } search(); });
+  el.addEventListener('focusout', () => { el.value = chosen; });
+  el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target) && !el.parentElement.contains(e.target)) close(); });
+  return h('div', { class: '_inputContainer_6x934_28' }, el, h('button', { type: 'button', onclick: () => { pop ? close() : draw(false); el.focus(); } }, 'v'));
+};
+const PLACES = ['Austin, Texas, United States', 'Austin, Minnesota, United States', 'Houston, Texas, United States', 'Houston, Minnesota, United States', 'Springfield, Illinois, United States', 'Springfield, Ohio, United States', 'New York City, New York, United States', 'Denver, Colorado, United States', 'United States'];
+const place = q => { const c = q.split(',')[0].trim().toLowerCase(); return c ? PLACES.filter(p => p.toLowerCase().startsWith(c)) : []; };
+const longSelect = (path, label, req, opts) => { const c = combo(v => save(path, v), q => opts.filter(o => o.toLowerCase().includes(q.toLowerCase())), 0); return h('div', { 'data-field-path': path, 'data-field-entry-id': FORM + '_' + path }, h('fieldset', { class: '_container_x _fieldEntry_1jxsh_28' }, title(path, label, req), c)); };
+const date = (path, label, req) => { let v = null; const show = () => v ? [v.getMonth() + 1, v.getDate()].map(n => String(n).padStart(2, '0')).join('/') + '/' + v.getFullYear() : '';
+  const el = h('input', { type: 'text', placeholder: 'Pick date...', required: req, class: P + 'input-date', oninput: () => { const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(el.value); if (m) { v = new Date(+m[3], m[1] - 1, +m[2]); save(path, show()); } }, onkeydown: e => { if (e.key === 'Escape') el.value = show(); if (e.key === 'Enter') { v = null; save(path, null); el.value = ''; } } });
+  return entry(path, label, req, null, h('div', { class: 'react-datepicker-wrapper' }, h('div', { class: 'react-datepicker__input-container' }, el))); };
+const SCHOOLS = ['Example State University', 'University of Colorado Boulder', 'University of Houston', 'University of Oklahoma', 'University of Utah', 'Texas State University', 'Utah State University'];
+const education = (path, label) => { const list = h('div'), state = [];
+  const row = () => { const d = {}; state.push(d); const put = (k, v) => { d[k] = v; save(path, JSON.parse(JSON.stringify(state))); };
+    const lab = (end, t) => h('label', { class: P + 'question-title', for: path + end }, t), opt = (v, t) => h('option', { value: v }, t);
+    const my = (end, k) => { const m = h('select', { onchange: () => put(k + 'Month', m.value) }, h('option', { value: '', disabled: true, hidden: true }, 'Month...'), ...[...Array(12)].map((_, i) => opt(i + 1, new Date(2000, i).toLocaleString('en', { month: 'long' }))));
+      const y = h('select', { onchange: () => { if (!m.value) m.value = '12'; put(k + 'Year', y.value); } }, h('option', { value: '', disabled: true, hidden: true }, 'Year...'), ...[...Array(40)].map((_, i) => opt(2028 - i, 2028 - i))); m.value = y.value = ''; return h('div', { id: path + end }, m, y); };
+    const t = (end, k) => h('input', { id: path + end, class: P + 'input-text', oninput: e => put(k, e.target.value) });
+    const cur = h('input', { type: 'checkbox', id: path + '-isCurrent', onchange: e => put('isCurrent', e.target.checked) });
+    return h('div', { class: P + 'input-education-entry' }, h('div', {}, lab('-school', 'School'), combo(v => put('school', v), q => q ? SCHOOLS.filter(s => s.toLowerCase().includes(q.toLowerCase())) : [], 300, 'Search schools...', o => [h('span', { class: '_canonicalSchoolResultName_1jxsh_9' }, o), h('span', {}, 'United States'), h('span', {}, 'example.edu')])),
+      h('div', {}, h('div', {}, lab('-degree', 'Degree'), t('-degree', 'degree')), h('div', {}, lab('-major', 'Field of Study'), t('-major', 'major'))), h('div', {}, h('div', {}, lab('-startDate', 'Start Date'), my('-startDate', 'start')), h('div', {}, h('div', {}, lab('-endDate', 'End Date'), my('-endDate', 'end')), h('label', { class: P + 'question-title', for: path + '-isCurrent' }, cur, 'Still Student?')))); };
+  list.append(row()); return entry(path, label, false, null, list, h('button', { type: 'button', class: P + 'input-education-add', onclick: () => list.append(row()) }, '+ Add Education')); };
+const section = (box, name, ...kids) => box.append(h('div', { class: P + 'section-container' }, name && h('div', { class: P + 'section-header' }, name), ...kids));
+
+const phone = text('a0000000-0000-4000-8000-000000000001', 'Phone Number', true, 'tel');
+phone.append(h('div', { class: P + 'texting-consent-description' }, h('div', {}, 'Agree to text updates from Example Co? Reply STOP to opt out.'), h('div', { class: '_consentRadioGroup_x' },
+  ...[['given', 'Yes - I consent to receiving text messages'], ['notGiven', 'No - I do not consent to receiving text messages']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'communicationConsent', value: v, onchange: () => save('sms', v) }), h('div', {}, t))))));
+section(main, 'Personal Information', text('_systemfield_name', 'Preferred First Name', true), text('a0000000-0000-4000-8000-000000000002', 'Legal Last Name', true), text('_systemfield_email', 'Email', true, 'email'), phone,
+  entry('_systemfield_location', 'Location', true, 'City, State, and Country', combo(v => save('_systemfield_location', v), place, 300)), file('_systemfield_resume', 'Resume', true), text('a0000000-0000-4000-8000-000000000003', 'LinkedIn Profile', false));
+section(main, 'Application Questions', text('a0000000-0000-4000-8000-000000000004', 'Cover letter', false, 'area'), text('a0000000-0000-4000-8000-000000000005', 'Why Example Co?', true, 'area'),
+  yesno('a0000000-0000-4000-8000-000000000006', 'Are you legally authorized to work in the United States?', true), yesno('a0000000-0000-4000-8000-000000000007', 'Will you now or in the future require sponsorship for employment visa status?', true),
+  yesno('a0000000-0000-4000-8000-000000000008', 'I understand that this role works Pacific hours.', true), date('a0000000-0000-4000-8000-000000000009', 'When can you start a new role?', false),
+  longSelect('a0000000-0000-4000-8000-000000000010', 'How did you hear about us?', true, ['Agency', 'Blog', 'Company website', 'Conference', 'Friend', 'Glassdoor', 'Indeed', 'Job board', 'LinkedIn', 'LinkedIn recruiter', 'Company careers page', 'Other']),
+  group('a0000000-0000-4000-8000-000000000011', 'Which languages have you used?', false, ['SQL', 'Python', 'JavaScript'], true), education('_systemfield_education_history', 'Education History'));
+section(survey, 'Voluntary survey', group('_systemfield_eeoc_gender', 'Gender', false, ['Male', 'Female', 'Decline to self-identify']), group('_systemfield_eeoc_race', 'Race', true, ['White', 'Asian', 'Decline to self-identify']));
+section(consent, null, group('_systemfield_data_consent_ack', 'Data Consent', true, ['I agree', 'No, I do not agree'], false, 'May we keep your profile for one year?'));
+
+// Extra checks: call after CrewFill.run. Empty list = everything holds.
+window.problems = data => { const bad = [], a = data.answers, is = (ok, what) => ok || bad.push(what), s = n => saved['a0000000-0000-4000-8000-0000000000' + n];
+  is(saved._systemfield_name === a.preferred_name, 'relabelled name field holds ' + saved._systemfield_name); is(s('02') === a.last_name || s('02') === undefined, 'last name ' + s('02')); is(s('04') === undefined && s('05') === undefined, 'essay boxes must stay blank');
+  is(PLACES.includes(saved._systemfield_location), 'location not picked: ' + saved._systemfield_location); is(s('06') === true && s('07') === false, 'yes/no ' + s('06') + s('07')); is(s('08') === undefined && saved.sms === undefined && saved._systemfield_data_consent_ack === undefined, 'an agreement was answered');
+  is(!document.getElementById('autofill').files.length, 'autofill box used'); is(!document.querySelector('.pop'), 'a list was left open'); is((saved._systemfield_education_history || []).length === data.education.length, 'education rows'); is(submitted === 0, 'submitted'); return bad; };
+</script>
+<script src="../core.js"></script><script src="../adapters/ashby.js"></script>

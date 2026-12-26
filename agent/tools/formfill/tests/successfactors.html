@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Mock SuccessFactors application (invented employer)</title>
+<form id="f"><div id="s"></div><button type="submit" id="9_submitBtn">Apply</button></form>
+<script>
+let n = 60; const add = (l, r, h) => s.insertAdjacentHTML('beforeend', `<div class="RCMFormField"><label class="rcmFormFieldLabel">${r ? '<span class="requiredField">*</span>' : ''}${l}</label>${h}</div>`);
+const text = (name, l, r = 1, tag = 'input') => add(l, r, `<${tag} id="${n++}:_txtFld" name="${name}" data-testid="sfTextField"></${tag}>`);
+// A list opens from its button; the state list is empty until a country is chosen.
+const pick = (name, l, r, opts, owns = 'aria-owns') => { const i = n++; add(l, r, `<input class="rcmpaginatedselectinput" role="combobox" ${owns}="${i}:_list" id="${i}:_in" name="${name}" value="No Selection"><button type="button" id="${i}:_b">v</button><ul role="listbox" id="${i}:_list" hidden></ul>`);
+  const el = x => document.getElementById(i + ':_' + x); el('b').onclick = () => { el('list').innerHTML = ''; ['No Selection', ...opts()].forEach(o => { const li = document.createElement('li'); li.setAttribute('role', 'option'); li.innerHTML = `<a href="javascript:void(0)" title="${o}">${o}</a>`; li.firstChild.onclick = () => { el('in').value = o; el('list').hidden = true; }; el('list').append(li); }); setTimeout(() => { el('list').hidden = false; }, 150); }; return el('in'); };
+text('firstName', 'First Name'); text('lastName', 'Last Name'); text('contactEmail', 'Email'); text('cellPhone', 'Mobile Phone'); text('address', 'Address', 0);
+const country = pick('country', 'Country', 1, () => ['Canada', 'United States']); pick('state', 'State', 0, () => country.value === 'United States' ? ['Oklahoma', 'Texas', 'Utah'] : [], 'aria-controls');
+pick('q1', 'Are you legally authorized to work in the United States?', 1, () => ['Yes', 'No']); pick('q2', 'Will you now or in the future require sponsorship?', 1, () => ['Yes', 'No']); pick('g', 'Gender', 0, () => ['Female', 'Male', 'Decline to answer']);
+text('cust_q3', 'Describe your interest', 0, 'textarea'); add('Supporting document', 0, '<div class="attachmentField"><button type="button">Upload</button></div>'); /* the real file box shows only after a person presses this button */ f.onsubmit = e => e.preventDefault();
+</script><script src="../core.js"></script><script src="../adapters/successfactors.js"></script>

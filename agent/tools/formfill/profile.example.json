@@ -1,0 +1,219 @@
+{
+  "_about": "Sample values. Copy to profile.json and put in your own. Every rule here is an answer given in your name: change any that is not true for you.",
+  "answers": {
+    "first_name": "Dana",
+    "last_name": "Sample",
+    "full_name": "Dana Sample",
+    "preferred_name": "Dee",
+    "email": "dana@example.com",
+    "phone": "2025550143",
+    "phone_country": [
+      "United States +1",
+      "United States (+1)",
+      "United States of America (+1)",
+      "United States of America",
+      "United States",
+      "+1"
+    ],
+    "address1": "1 Test Street",
+    "address2": "Unit 2",
+    "city": "Austin",
+    "state": [
+      "Texas",
+      "TX"
+    ],
+    "postal_code": "78701",
+    "country": [
+      "United States",
+      "United States of America",
+      "USA",
+      "US"
+    ],
+    "location": [
+      "Austin, Texas, United States",
+      "Austin, TX, United States",
+      "Austin, TX, USA",
+      "Austin, Texas",
+      "Austin, TX"
+    ],
+    "linkedin": "https://linkedin.com/in/example",
+    "current_company": "Acme",
+    "current_title": "Analyst",
+    "source": [
+      "Job portal",
+      "Job board",
+      "Online job board",
+      "Job boards",
+      "Job site",
+      "Other job board"
+    ],
+    "pronouns": [
+      "They/them"
+    ],
+    "start_date": "Within 2 weeks",
+    "gpa": "3.5",
+    "gender": [
+      "Decline to self identify",
+      "I decline to self identify",
+      "I don't wish to answer",
+      "I do not wish to answer",
+      "I prefer not to answer",
+      "Prefer not to answer",
+      "Prefer not to say",
+      "I choose not to disclose",
+      "Choose not to disclose",
+      "Not declared",
+      "I do not wish to disclose",
+      "Do not wish to disclose",
+      "I do not want to answer",
+      "I don't want to answer"
+    ],
+    "veteran": [
+      "Decline to self identify",
+      "I decline to self identify",
+      "I don't wish to answer",
+      "I do not wish to answer",
+      "I prefer not to answer",
+      "Prefer not to answer",
+      "Prefer not to say",
+      "I choose not to disclose",
+      "Choose not to disclose",
+      "Not declared",
+      "I do not wish to disclose",
+      "Do not wish to disclose",
+      "I do not want to answer",
+      "I don't want to answer"
+    ],
+    "race": [
+      "Decline to self identify",
+      "I decline to self identify",
+      "I don't wish to answer",
+      "I do not wish to answer",
+      "I prefer not to answer",
+      "Prefer not to answer",
+      "Prefer not to say",
+      "I choose not to disclose",
+      "Choose not to disclose",
+      "Not declared",
+      "I do not wish to disclose",
+      "Do not wish to disclose",
+      "I do not want to answer",
+      "I don't want to answer"
+    ],
+    "disability": [
+      "Decline to self identify",
+      "I decline to self identify",
+      "I don't wish to answer",
+      "I do not wish to answer",
+      "I prefer not to answer",
+      "Prefer not to answer",
+      "Prefer not to say",
+      "I choose not to disclose",
+      "Choose not to disclose",
+      "Not declared",
+      "I do not wish to disclose",
+      "Do not wish to disclose",
+      "I do not want to answer",
+      "I don't want to answer"
+    ]
+  },
+  "required_only": [
+    "gender",
+    "race",
+    "veteran",
+    "disability",
+    "pronouns",
+    "gpa"
+  ],
+  "education": [
+    {
+      "school": "Example State University",
+      "degree": [
+        "Bachelor of Science",
+        "Bachelor's Degree",
+        "Bachelors Degree",
+        "Bachelor's",
+        "Bachelors",
+        "Bachelor of Science (BS)",
+        "BS",
+        "B.S.",
+        "B.Sc.",
+        "Undergraduate Degree"
+      ],
+      "field_of_study": [
+        "Computer Science"
+      ],
+      "end": "2024-05",
+      "gpa": "3.5"
+    }
+  ],
+  "rules": [
+    {
+      "name": "work authorization",
+      "match": "^(?:if hired )?(?:are you|i am) (?:currently |presently |legally |lawfully )*(?:authorized|eligible|permitted) to (?:legally |lawfully )?(?:work|be employed)(?: legally| lawfully)? (?:in|within) (?:the )?(?:us|u s|usa|united states)(?: of america)?$",
+      "value": true
+    },
+    {
+      "name": "authorized without sponsorship",
+      "match": "^are you (?:currently |legally )*(?:authorized|eligible|able) to work (?:in|within) (?:the )?(?:us|u s|usa|united states)(?: of america)? without (?:the need for |requiring |needing )?(?:any )?(?:employer |company |visa )*sponsorship(?: now or in the future)?$",
+      "value": true
+    },
+    {
+      "name": "sponsorship",
+      "match": "^(?:if hired )?(?:do|will|would) you (?:now |currently |or |will you |would you |at any time |in the future |ever )*(?:require|need) (?:\\w+ ){0,5}?sponsorship\\b",
+      "not": "without|\\bnot\\b|authorized|canada|kingdom|europe|india",
+      "value": false
+    },
+    {
+      "name": "18 or older",
+      "match": "^are you (?:at least )?(?:18|eighteen)(?: years)?(?: of age| old)?(?: or older| or over)?$|^are you over (?:the age of )?18$",
+      "value": true
+    },
+    {
+      "name": "relocate",
+      "match": "^(?:are you |would you be )?(?:willing|open|able) to relocat(?:e|ing)\\b|^willingness to relocate$",
+      "not": "without|\\bnot\\b|assistance|expense|outside|international",
+      "value": true
+    },
+    {
+      "name": "travel",
+      "match": "^(?:are you |would you be )?(?:willing|able|open) to travel\\b",
+      "not": "\\bnot\\b|international|[5-9][0-9] |100",
+      "value": true
+    },
+    {
+      "name": "interview recording",
+      "match": "^(?:are you|do you) .{0,40}\\brecord(?:ed|ing)\\b.{0,40}interview",
+      "not": "\\bnot\\b|object",
+      "value": true
+    },
+    {
+      "name": "non-compete",
+      "match": "^(?:are you|do you have|have you) .{0,120}\\b(?:non ?compete|non ?competition|non ?solicit(?:ation)?|restrictive covenant)\\b",
+      "not": "willing|agree|comfortable|read",
+      "value": false
+    },
+    {
+      "name": "worked for the US government",
+      "match": "^(?:are you|have you)(?: ever| currently| previously)* (?:been |a )?(?:employed by|employee of|work(?:ed|ing) for) .{0,30}\\bgovernment\\b",
+      "value": false
+    },
+    {
+      "name": "US citizen",
+      "match": "^are you (?:currently )?a (?:us|u s|united states) citizen$",
+      "value": false
+    },
+    {
+      "name": "salary",
+      "match": "^(?:what (?:is|are) )?(?:your )?(?:expected |desired |target |annual |base )*(?:salary|compensation|pay)(?: expectations?| requirements?)?(?: in)?(?: usd)?$",
+      "not": "current|previous|last",
+      "value": "$salary"
+    },
+    {
+      "name": "start date",
+      "match": "^(?:what is )?(?:your )?(?:earliest |available |preferred |possible )*start date$|^when (?:can|could) you start$|^date available$|^available start date$",
+      "value": "$start_date"
+    }
+  ],
+  "ask_about_contacts": []
+}

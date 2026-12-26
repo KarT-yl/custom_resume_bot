@@ -1,5 +1,12 @@
 # Changelog
 
+## 25 December 2026
+
+**New**
+- Crew Fill (`agent/tools/formfill`): fills application forms from saved answers with plain JavaScript, through a small browser extension. Covers Greenhouse, Workday, Ashby, Lever, SmartRecruiters, Oracle, Eightfold, Rippling, iCIMS and SuccessFactors, plus a general fallback.
+- It never submits, signs in, ticks agreements or guesses. It reports what is left for a person.
+- Tested offline on practice pages; only Greenhouse has been tried on a live form.
+
 ## 23 December 2026
 
 **New**

@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Example Co application</title><h1>Example Co</h1>
+<form id="f"><label for="a">First Name *</label><input id="a" required>
+<label for="b">Email</label><input id="b" type="email">
+<label for="s">State</label><select id="s"><option value="">Select</option><option>Texas</option><option>Utah</option></select>
+<fieldset id="q1"><legend>Will you now or in the future require sponsorship for employment visa status?</legend><label><input type="radio" name="q1" value="y">Yes</label><label><input type="radio" name="q1" value="n">No</label></fieldset>
+<fieldset id="q2" hidden><legend>Which visa?</legend><label><input type="radio" name="q2">A</label></fieldset>
+<label for="c">Current salary</label><input id="c" required>
+<label for="g">Gender</label><select id="g"><option value="">Select</option><option>Male</option><option>I don't wish to answer</option></select>
+<label><input type="checkbox" id="k" required>I agree to the terms and conditions</label>
+<label for="r">Resume</label><input type="file" id="r" required>
+<button>Submit</button></form>
+<script>window.submitted=0;f.onsubmit=e=>{e.preventDefault();submitted++}</script>
+<script src="../core.js"></script><script src="../adapters/generic.js"></script>

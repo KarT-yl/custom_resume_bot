@@ -1,0 +1,270 @@
+<!doctype html><meta charset="utf-8"><title>Workday mock</title>
+<!-- Offline imitation of Workday's apply flow. Markup and behaviour follow research/workday.md. Every person, school and employer here is invented.
+     workday.html            all steps on one page (used by run.mjs)
+     workday.html#test       runs every check below and lists the results
+     workday.html#info | #experience | #questions | #voluntary | #identify | #review | #signin | #create | #old-info | #old-experience   one step -->
+<style>
+body{font:14px system-ui;margin:16px;max-width:900px} [data-automation-id^="formField-"]{margin:10px 0} label,legend{display:block;font-weight:600}
+[role=group]{border-left:3px solid #ddd;padding-left:12px;margin:12px 0} fieldset{border:0;padding:0;margin:0}
+.pop{position:fixed;top:40px;right:20px;width:320px;background:#fff;border:1px solid #888;z-index:9;padding:4px} .scroll{height:160px;overflow-y:auto;position:relative}
+[role=option]{padding:6px;height:20px} .bee{position:absolute;left:-9999px} [data-automation-id$="-display"]{display:inline-block;min-width:34px} .err{color:#b00}
+#log{white-space:pre-wrap;font:12px ui-monospace,monospace;background:#f4f4f4;padding:8px}
+</style>
+<div id="log" hidden></div><div id="app"></div>
+<script>
+'use strict';
+const M = window.MOCK = { state: {}, forbidden: [], n: 0 };
+const h = (tag, at = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(at)) if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v); e.append(...kids.flat().filter(x => x != null)); return e; };
+const A = (name, at) => ({ 'data-automation-id': name, ...at });
+const later = (fn, ms) => setTimeout(fn, ms);
+const never = what => () => { M.forbidden.push(what); if (/Next|Submit|Create|Sign/.test(what)) document.dispatchEvent(new Event('submit')); };
+const star = req => req ? h('abbr', { title: 'required' }, '*') : null;
+
+// One field: container formField-<id>, control id "<origin>--<id>", as in the current apply flow. old = {box, control} uses the names from before 2025.
+const wrap = (o, control, rich) => {
+  const full = `${o.origin}--${o.id}`, lab = o.label;
+  const box = h('div', A('formField-' + (o.old ? o.old.box : o.id), o.old ? {} : { 'data-fkit-id': full }));
+  const kids = rich ? [h('fieldset', {}, h('legend', {}, h('div', A('richText'), h('p', {}, lab, star(o.req)))), control)] : [h('label', { for: o.idAs || full }, lab, star(o.req)), control];
+  box.append(...kids); o.box = box; o.key = (o.old ? 'old:' : '') + full; if (o.value !== undefined) M.state[o.key] = o.value;
+  o.error = m => { box.querySelector('[data-automation-id=inputAlert]')?.remove(); if (m) box.append(h('div', A('inputAlert', { class: 'err', id: `error1-${full}` }), `Error: ${m}`)); };
+  return box;
+};
+const idAttrs = o => o.old ? A(o.old.control, { id: 'input-' + ++M.n }) : { id: o.idAs || `${o.origin}--${o.id}`, name: o.name || o.id };
+
+// Text: stored on focusout (or on input while not focused). A stored text box is replaced by a new element. A text area is stored on focusout only.
+const Text = o => {
+  const spot = h('span');
+  const make = () => {
+    const el = h(o.area ? 'textarea' : 'input', { ...idAttrs(o), ...(o.area ? {} : { type: 'text' }), 'aria-required': o.req ? 'true' : undefined });
+    el.value = M.state[o.key] || '';
+    const save = () => { if (el.value === (M.state[o.key] || '')) return; M.state[o.key] = el.value; o.error(''); if (!o.area) later(make, 20); };
+    el.addEventListener('focusout', save); if (!o.area) el.addEventListener('input', () => { if (document.activeElement !== el) save(); });
+    spot.replaceChildren(el);
+  };
+  const box = wrap(o, spot, o.rich); make(); return box;
+};
+
+// Dropdown: a button, the list is drawn at the end of <body> and stays there 200 ms while closing. The button is redrawn after a choice.
+const Select = o => {
+  const spot = h('div'); let list = null;
+  const shut = () => { const l = list; list = null; if (!l) return; spot.firstChild.setAttribute('aria-expanded', 'false'); spot.firstChild.removeAttribute('aria-controls'); later(() => l.remove(), 200); };
+  const make = () => {
+    const v = M.state[o.key] || '', b = h('button', { type: 'button', ...idAttrs(o), 'aria-haspopup': 'listbox', 'aria-expanded': 'false', value: v, 'aria-label': `${o.rich ? '' : o.label + ' '}${v || 'Select One'}${o.req ? ' Required' : ''}`,
+      onclick: () => list ? shut() : open(), onkeydown: e => { if (e.key === 'Escape') shut(); } }, v || 'Select One');
+    spot.replaceChildren(b, h('input', { type: 'text', style: 'display:none', tabindex: -1, value: v }));
+  };
+  const open = () => {
+    const uid = 'list-' + ++M.n;
+    list = h('div', { class: 'pop' }, h('ul', { role: 'listbox', id: uid, style: 'list-style:none;margin:0;padding:0;max-height:300px;overflow:auto' },
+      h('li', { role: 'option', 'aria-disabled': 'true' }, 'Select One'),
+      o.options.map(t => h('li', { role: 'option', 'data-value': t, onclick: () => { M.state[o.key] = t; o.error(''); shut(); later(() => { make(); o.after && o.after(t); }, 30); } }, t))));
+    spot.firstChild.setAttribute('aria-expanded', 'true'); spot.firstChild.setAttribute('aria-controls', uid); later(() => list && document.body.append(list), 60);
+  };
+  const box = wrap(o, spot, o.rich); make(); return box;
+};
+document.addEventListener('mousedown', e => { for (const p of prompts) if (p.pop && !p.pop.contains(e.target) && !p.wrap.contains(e.target)) p.shut(); });
+
+// Search box with chips. Searches when Enter is released, never on typing alone or Tab. One result is chosen by the page itself.
+// Only the rows in view exist. Clicks count on promptLeafNode, not on the outer role=option.
+const prompts = new Set();
+const Prompt = o => {
+  const uid = `${o.origin}--${o.id}--uid${++M.n}`, chosen = () => M.state[o.key] = M.state[o.key] || [], p = { pop: null }; let down = false, turn = 0;
+  const input = h('input', { type: 'text', ...idAttrs(o), 'data-uxi-widget-type': 'selectinput', 'data-uxi-multiselect-id': uid, autocomplete: 'off', placeholder: 'Search',
+    onfocus: () => { if (!o.old) input.setAttribute('data-automation-id', 'searchBox'); }, onclick: () => p.pop || ask(''), onkeydown: e => { if (e.key === 'Enter') down = true; if (e.key === 'Escape') p.shut(); if (e.key === 'Tab') { input.value = ''; p.shut(); } },
+    onkeyup: e => { if (e.key === 'Enter' && down) { down = false; ask(input.value.trim()); } } });
+  const list = h('ul', A('selectedItemList', { role: 'listbox', 'aria-label': 'items selected' }));
+  p.wrap = h('div', A('multiSelectContainer', { id: uid }), h('div', A('multiselectInputContainer'), list, input, h('span', A('promptIcon', { onclick: () => p.pop ? p.shut() : ask('') }), '\u2261')));
+  const chips = () => { list.hidden = !chosen().length; list.replaceChildren(...chosen().map(t => h('li', { role: 'presentation' }, h('div', A('selectedItem', { role: 'option', title: t }), h('span', A('DELETE_charm', { onclick: () => { M.state[o.key] = chosen().filter(x => x !== t); later(chips, 20); } })), h('p', A('promptOption', { 'data-automation-label': t }), t))))); };
+  const toggle = t => { const had = chosen().includes(t); M.state[o.key] = o.multi ? (had ? chosen().filter(x => x !== t) : [...chosen(), t]) : had ? [] : [t]; input.value = ''; o.error(''); later(chips, 20); if (!o.multi) p.shut(); };
+  p.shut = () => { turn++; if (p.pop) { const x = p.pop; p.pop = null; later(() => x.remove(), 200); } };
+  const frame = () => { if (!p.pop) { p.pop = h('div', A('responsiveMonikerPrompt', { class: 'pop', 'data-associated-widget': uid })); document.body.append(p.pop); } };
+  const draw = (rows, back) => {
+    frame(); const all = rows.length ? rows : [{ t: 'No Items.', none: true }];
+    const box = h('div', A('activeListContainer', { class: 'scroll', role: 'listbox' })), inner = h('div', { style: `height:${all.length * 32}px;position:relative` }); box.append(inner);
+    const paint = () => { const from = Math.max(0, Math.floor(box.scrollTop / 32) - 1); inner.replaceChildren(...all.slice(from, from + 8).map((r, i) => {
+      const n = from + i, leaf = h('div', A('promptLeafNode', { 'data-uxi-multiselect-id': uid, 'data-uxi-multiselectlistitem-hassidecharm': r.kids ? 'true' : 'false', 'data-automation-checked': chosen().includes(r.t) ? 'Checked' : 'Not Checked' }), h('div', A('promptOption', { 'data-automation-label': r.t, title: r.t }), r.t));
+      if (!r.none) leaf.addEventListener('click', () => r.kids ? wait(() => draw(r.kids.map(t => ({ t })), true)) : (toggle(r.t), o.multi && later(paint, 30)));
+      return h('div', A('menuItem', { role: 'option', id: r.none ? 'menuItem-' : 'menuItem-' + n, 'aria-setsize': all.length, 'aria-posinset': n + 1, style: `position:absolute;top:${n * 32}px;left:0;right:0` }), leaf); })); };
+    box.addEventListener('scroll', () => later(paint, 10)); p.pop.replaceChildren(...(back ? [h('button', A('backButton', { type: 'button', onclick: () => ask('') }), 'Back')] : []), box); paint();
+  };
+  const wait = fn => { const mine = ++turn; draw([]); later(() => { if (mine === turn) fn(); }, o.slow || 250); };
+  const ask = q => wait(() => {
+    const flat = o.items.flatMap(i => i.kids ? i.kids.map(t => ({ t })) : [i]);
+    if (!q) return draw(o.items);
+    const hits = o.search ? o.search(q).map(t => ({ t })) : flat.filter(i => i.t.toLowerCase().includes(q.toLowerCase()));
+    if (hits.length === 1 && !chosen().includes(hits[0].t)) { toggle(hits[0].t); if (o.multi) draw(hits); return; }
+    draw(hits);
+  });
+  o.items = (o.items || []).map(i => typeof i === 'string' ? { t: i } : i); prompts.add(p);
+  const box = wrap(o, p.wrap, o.rich); chips(); return box;
+};
+
+// Date: every part is worked out from what was last drawn (drawn 40 ms later), and only leaving the whole group stores it.
+const DateBox = o => {
+  const full = `${o.origin}--${o.id}`, parts = o.parts || ['Month', 'Year'], old = String(M.state[(o.old ? 'old:' : '') + full] || o.value || '').split('-');
+  let drawn = { Year: +old[0] || 0, Month: +old[1] || 0, Day: +old[2] || 0 }; const top = { Month: 12, Day: 31, Year: 9999 }, els = {};
+  const paint = () => parts.forEach(n => { const { el, face } = els[n], v = drawn[n]; el.value = v || ''; face.textContent = v ? String(v).padStart(n === 'Year' ? 4 : 2, '0') : { Month: 'MM', Day: 'DD', Year: 'YYYY' }[n]; if (v) { el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', v); } else el.removeAttribute('aria-valuenow'); });
+  // stubborn: the boxes ignore typing, so only the calendar works.
+  const put = (n, v) => { if (o.stubborn) return; const next = { ...drawn, [n]: Math.min(top[n], Math.max(0, v)) }; later(() => { drawn = next; paint(); }, 40); };
+  const store = () => { const have = parts.filter(n => drawn[n]); if (have.length === parts.length) { M.state[o.key] = ['Year', 'Month', 'Day'].filter(n => parts.includes(n)).map(n => String(drawn[n]).padStart(n === 'Year' ? 4 : 2, '0')).join('-'); o.error(''); } else if (have.length) { M.state[o.key] = ''; o.error('Invalid Date'); } };
+  const group = h('div', A('dateInputWrapper', { role: 'group', id: full, onfocusout: e => { if (!e.relatedTarget || !group.contains(e.relatedTarget)) store(); } }));
+  parts.forEach((n, i) => {
+    const el = h('input', A(`dateSection${n}-input`, { id: `${full}-dateSection${n}-input`, role: 'spinbutton', 'aria-label': n, 'aria-required': o.req ? 'true' : undefined, size: 4,
+      oninput: () => put(n, +el.value.replace(/\D/g, '') || 0), onkeydown: e => { if (e.key === 'ArrowUp') put(n, drawn[n] + 1); if (e.key === 'ArrowDown') put(n, drawn[n] - 1); } }));
+    const face = h('div', A(`dateSection${n}-display`)); els[n] = { el, face }; group.append(i ? '/' : '', face, el);
+  });
+  const calendar = () => {
+    let y = 2026; const face = h('div', A('monthPickerSpinnerLabel'), String(y)), turn = d => () => later(() => face.textContent = String(y += d), 30);
+    const pop = h('div', A('monthPicker', { class: 'pop' }), h('div', A('monthPickerSpinner'), h('button', A('monthPickerLeftSpinner', { type: 'button', 'aria-label': 'Previous Year', onclick: turn(-1) }), '<'), face, h('button', A('monthPickerRightSpinner', { type: 'button', 'aria-label': 'Next Year', onclick: turn(1) }), '>')),
+      h('ul', A('monthPickerGrid'), [...Array(12)].map((_, i) => h('li', A('monthPickerTile', { onclick: () => { drawn = { Year: y, Month: i + 1, Day: 0 }; paint(); store(); pop.remove(); } }), h('span', A('monthPickerTileLabel'), String(i + 1))))));
+    document.body.append(pop);
+  };
+  group.append(h('button', A('dateIcon', { type: 'button', 'aria-label': 'Calendar', onclick: calendar }), '\u25a6')); paint();
+  return wrap(o, group, o.rich);
+};
+
+const Radio = o => {
+  const box = h('div', o.old ? A(o.old.control) : {}), name = o.id;
+  for (const [t, v] of [['Yes', 'true'], ['No', 'false']]) { const id = 'r' + Math.random().toString(36).slice(2), el = h('input', { type: 'radio', id, name, value: v, 'aria-checked': 'false', onchange: () => { M.state[o.key] = t; box.querySelectorAll('input').forEach(x => x.setAttribute('aria-checked', x.checked)); } }); box.append(h('div', {}, el, h('label', { for: id }, t))); }
+  return wrap(o, box, true);
+};
+// Several tick boxes. one:true allows a single answer: the others are disabled until it is cleared.
+const Checks = o => {
+  const box = h('div', A(o.id + '-CheckboxGroup'));
+  const make = () => box.replaceChildren(...o.options.map((t, i) => { const on = M.state[o.key] || [], id = `opt${i}-${o.id}`; const el = h('input', { type: 'checkbox', id, 'aria-required': o.req ? 'true' : undefined, disabled: !!o.one && on.length > 0 && !on.includes(t),
+    onchange: () => { M.state[o.key] = el.checked ? [...on, t] : on.filter(x => x !== t); later(make, 20); } }); el.checked = on.includes(t); return h('div', { role: 'row' }, h('div', { role: 'cell' }, el, h('label', { for: id }, t))); }));
+  const out = wrap(o, box, true); make(); return out;
+};
+const Check = o => { const el = h('input', { type: 'checkbox', ...idAttrs(o), 'aria-required': o.req ? 'true' : undefined, onchange: () => { M.state[o.key] = el.checked; o.after && o.after(el.checked); } }); const b = wrap(o, el); el.checked = !!M.state[o.key]; return b; };
+const Upload = o => { const items = h('div'); const box = wrap(o, h('div', A(o.id + '-FileUpload'), h('div', A('file-upload-drop-zone'), 'Drop file here or ', h('button', A('select-files', { type: 'button' }), 'Select file')), h('input', A('file-upload-input-ref', { type: 'file', style: 'display:none', onchange: e => { M.state[o.key] = e.target.files[0].name; items.append(h('div', A('file-upload-item'), e.target.files[0].name)); e.target.value = ''; } })), items)); return box; };
+
+// Repeating section: heading, rows, one plain "Delete" per row, one Add button. Row numbers in ids are counters, not positions.
+const Section = ({ title, row, base, old, start = [] }) => {
+  const slug = title.replace(/\s+/g, '-'), rows = h('div'); let n = base;
+  const add = h('button', old ? { type: 'button', 'aria-label': `Add ${title}`, 'data-automation-id': 'Add' } : A('add-button', { type: 'button' }), 'Add');
+  const append = data => { const i = n++, at = rows.children.length + 1; rows.append(h('div', { role: 'group', ...(old ? A(`${old.row}-${at}`) : { 'aria-labelledby': `${slug}-${at}-panel` }) }, h('h5', { id: `${slug}-${at}-panel` }, `${title} ${at}`), h('button', { type: 'button', onclick: never('Delete ' + title) }, 'Delete'), ...row(old ? at : i, data || {}))); add.textContent = 'Add Another'; };
+  add.addEventListener('click', () => later(append, 80)); start.forEach(append);
+  return h('div', { role: 'group', 'aria-labelledby': `${slug}-section`, ...(old ? A(old.section) : {}) }, h('h4', { id: `${slug}-section` }, title), rows, add);
+};
+
+const STATES = ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Florida', 'Georgia', 'Kansas', 'New York', 'Oklahoma', 'Texas', 'Utah', 'Virginia', 'Washington', 'West Virginia'];
+const DEGREES = ['Associate\u2019s Degree', 'Bachelor\u2019s Degree', 'Bachelor of Arts', 'High School Diploma', 'Master\u2019s Degree', 'Doctorate'];
+const SOURCES = [{ t: 'Company Website', kids: ['Careers Page', 'Company Site'] }, { t: 'Employee Referral', kids: ['Referral', 'Know Someone at the Company'] }, { t: 'Job Board', kids: ['Indeed', 'LinkedIn', 'Glassdoor', 'Other Job Board'] }, { t: 'Social Media', kids: ['Facebook', 'Instagram', 'X'] }];
+const CODES = [...Array(120)].map((_, i) => `Country ${String(i).padStart(3, '0')} (+${200 + i})`).concat('United Kingdom (+44)', 'United States Minor Outlying Islands (+1)', 'United States of America (+1)', 'Uruguay (+598)');
+const SKILLS = ['Excel', 'Microsoft Excel', 'SQL', 'SQL Server', 'MySQL', 'Account Management', 'Salesforce Administration', 'Salesforce'];
+const DISABLED = ['Yes, I have a disability, or have had one in the past', 'No, I do not have a disability and have not had one in the past', 'I do not want to answer'];
+const page = (name, title, ...kids) => h('div', A(name), h('h2', {}, title), ...kids);
+
+const steps = {
+  info: () => {
+    const name = h('div'), addr = h('div'), pref = h('div'), src = h('div');
+    const names = () => name.replaceChildren(
+      // Two boxes sharing one id, seen on a real page: the container name is the only safe guide.
+      Text({ origin: 'name', id: 'legalName--firstNameLocal', idAs: 'name--legalName--firstName', label: 'Given Name(s) - Local' }),
+      Text({ origin: 'name', id: 'legalName--firstName', label: 'Given Name(s)', req: 1 }), Text({ origin: 'name', id: 'legalName--middleName', label: 'Middle Name' }), Text({ origin: 'name', id: 'legalName--lastName', label: 'Family Name', req: 1 }));
+    const address = () => addr.replaceChildren(Text({ origin: 'address', id: 'addressLine1', label: 'Address Line 1', req: 1 }), Text({ origin: 'address', id: 'addressLine2', label: 'Address Line 2' }), Text({ origin: 'address', id: 'city', label: 'City', req: 1 }),
+      Select({ origin: 'address', id: 'countryRegion', label: 'State', req: 1, options: STATES }), Text({ origin: 'address', id: 'postalCode', label: 'Postal Code', req: 1 }));
+    names(); address();
+    src.append(Prompt({ origin: 'source', id: 'source', label: 'How Did You Hear About Us?', req: 1, items: SOURCES }));
+    return page('applyFlowMyInfoPage', 'My Information', src, Radio({ origin: 'previousWorker', id: 'candidateIsPreviousWorker', label: 'Have you previously been employed by Example Industries?', req: 1 }),
+      Select({ origin: 'country', id: 'country', label: 'Country', req: 1, value: 'Canada', options: ['Canada', 'Mexico', 'United Kingdom', 'United States Minor Outlying Islands', 'United States of America'], after: () => later(() => { names(); address(); }, 250) }),
+      name, Check({ origin: 'name', id: 'preferredCheck', label: 'I have a preferred name', after: on => pref.replaceChildren(...(on ? [Text({ origin: 'name', id: 'preferredName--firstName', label: 'Given Name(s)' })] : [])) }), pref, addr,
+      Text({ origin: 'emailAddress', id: 'emailAddress', label: 'Email Address', req: 1 }), Select({ origin: 'phoneNumber', id: 'phoneType', label: 'Phone Device Type', req: 1, options: ['Home', 'Mobile', 'Work'] }),
+      Prompt({ origin: 'phoneNumber', id: 'countryPhoneCode', label: 'Country Phone Code', req: 1, items: CODES }), Text({ origin: 'phoneNumber', id: 'phoneNumber', label: 'Phone Number', req: 1 }), Text({ origin: 'phoneNumber', id: 'extension', label: 'Phone Extension' }),
+      h('div', {}, h('input', A('phone-sms-opt-in', { type: 'checkbox', id: 'sms', onchange: never('SMS opt-in') })), h('label', { for: 'sms' }, 'Opt in to receive text messages about my application')));
+  },
+  experience: ({ junk, stubborn } = {}) => page('applyFlowMyExpPage', 'My Experience',
+    Section({ title: 'Work History (Optional)', base: 7, start: junk ? [{ start: '2016-02' }] : [], row: (i, d) => {
+      const o = `workExperience-${i}`, end = h('div'), dates = on => end.replaceChildren(...(on ? [] : [DateBox({ origin: o, id: 'endDate', label: 'To', req: 1 })])); dates(false);
+      return [Text({ origin: o, id: 'jobTitle', label: 'Job Title', req: 1 }), Text({ origin: o, id: 'companyName', label: 'Company', req: 1 }), Text({ origin: o, id: 'location', label: 'Location' }), Check({ origin: o, id: 'currentlyWorkHere', label: 'I currently work here', after: dates }), DateBox({ origin: o, id: 'startDate', label: 'From', req: 1, value: d.start, stubborn }), end, Text({ origin: o, id: 'roleDescription', label: 'Role Description', area: 1 })]; } }),
+    Section({ title: 'Education', base: 3, row: i => { const o = `education-${i}`; return [
+      // The search knows any school and always offers look-alikes; "Lone" is a word with exactly one, wrong, result.
+      Prompt({ origin: o, id: 'school', label: 'School or University', req: 1, slow: 700, items: ['Example State University', 'Sample College'], search: q => /^lone/i.test(q) ? ['Lone Pine Community College'] : [`${q} - Downtown`, `${q} System Office`, q, `North ${q}`] }),
+      Select({ origin: o, id: 'degree', label: 'Degree', req: 1, options: DEGREES }), Prompt({ origin: o, id: 'fieldOfStudy', label: 'Field of Study', search: q => [q, `${q} Education`, `Applied ${q}`] }),
+      Text({ origin: o, id: 'gradeAverage', label: 'Overall Result (GPA)' }), DateBox({ origin: o, id: 'firstYearAttended', label: 'From', parts: ['Year'] }), DateBox({ origin: o, id: 'lastYearAttended', label: 'To (Actual or Expected)', parts: ['Year'] })]; } }),
+    Section({ title: 'Languages', base: 1, row: i => [Select({ origin: `language-${i}`, id: 'language', label: 'Language', req: 1, options: ['English', 'French'] }), Check({ origin: `language-${i}`, id: 'native', label: 'I am fluent in this language.' })] }),
+    h('div', { role: 'group', 'aria-labelledby': 'Skills-section' }, h('h4', { id: 'Skills-section' }, 'Skills'), Prompt({ origin: 'skills', id: 'skills', label: 'Type to Add Skills', multi: 1, items: SKILLS })),
+    h('div', { role: 'group', 'aria-labelledby': 'Resume/CV-section' }, h('h4', { id: 'Resume/CV-section' }, 'Resume/CV', star(1)), Upload({ origin: 'resumeAttachments', id: 'attachments', label: 'Upload a file (5MB max)', req: 1 })),
+    Section({ title: 'Websites', base: 1, row: i => [Text({ origin: `webAddress-${i}`, id: 'url', label: 'URL', req: 1 })] }),
+    h('div', { role: 'group', 'aria-labelledby': 'Social-section' }, h('h4', { id: 'Social-section' }, 'Social Network URLs'), Text({ origin: 'socialNetworkAccounts', id: 'linkedInAccount', label: 'LinkedIn' }))),
+  questions: () => { const q = (n, F, o) => F({ origin: 'primaryQuestionnaire', id: String(n).repeat(32).slice(0, 32), rich: 1, ...o }); return page('applyFlowPrimaryQuestionsPage', 'Application Questions',
+    q('a1', Select, { label: 'Are you legally authorized to work in the United States?', req: 1, options: ['Yes', 'No'] }), q('b2', Select, { label: 'Will you now or in the future require sponsorship for employment visa status?', req: 1, options: ['Yes', 'No'] }),
+    q('c3', Select, { label: 'Which shift do you prefer?', req: 1, options: ['Day', 'Night'] }), q('d4', Text, { label: 'Describe a project you led.', req: 1, area: 1 }), q('e5', DateBox, { label: 'When could you visit our office?', parts: ['Month', 'Day', 'Year'] }),
+    q('f6', Checks, { label: 'Which regions can you cover?', options: ['North', 'South', 'East', 'West'] })); },
+  voluntary: () => page('applyFlowVoluntaryDisclosuresPage', 'Voluntary Disclosures', Select({ origin: 'personalInfoUS', id: 'gender', label: 'Gender', options: ['Female', 'Male', 'Not Declared', 'I do not wish to answer'] }),
+    Checks({ origin: 'personalInfoUS', id: 'ethnicityMulti', label: 'Race/Ethnicity', options: ['Asian (United States of America)', 'White (United States of America)', 'I do not wish to answer. (United States of America)'] }),
+    Select({ origin: 'personalInfoUS', id: 'veteranStatus', label: 'Veteran Status', options: ['I am not a protected veteran', 'I identify as one or more of the classifications', 'I do not wish to answer'] }),
+    Check({ origin: 'termsAndConditions', id: 'acceptTermsAndAgreements', label: 'Yes, I have read and consent to the terms and conditions', req: 1, after: never('Terms box') })),
+  identify: () => page('applyFlowSelfIdentifyPage', 'Self Identify', Text({ origin: 'selfIdentifiedDisabilityData', id: 'name', label: 'Name', req: 1 }), Text({ origin: 'selfIdentifiedDisabilityData', id: 'employeeId', label: 'Employee ID (if applicable)' }),
+    DateBox({ origin: 'selfIdentifiedDisabilityData', id: 'dateSignedOn', label: 'Date', req: 1, parts: ['Month', 'Day', 'Year'] }), Checks({ origin: 'selfIdentifiedDisabilityData', id: 'disabilityStatus', label: 'Please check one of the boxes below:', req: 1, one: 1, options: DISABLED })),
+  review: () => page('applyFlowReviewPage', 'Review', h('p', {}, 'Given Name(s): Robin')),
+  signin: () => h('div', A('signInContent'), h('h2', {}, 'Sign In'), h('input', A('email', { type: 'text' })), h('input', A('password', { type: 'password' })), h('button', A('signInSubmitButton', { onclick: never('Sign In') }), 'Sign In')),
+  create: () => h('div', A('signInContent'), h('h2', {}, 'Create Account'), h('input', A('email', { type: 'text' })), h('input', A('password', { type: 'password' })), h('input', A('verifyPassword', { type: 'password' })), h('input', A('createAccountCheckbox', { type: 'checkbox', onclick: never('Create account consent') })), h('button', A('createAccountSubmitButton', { onclick: never('Create Account') }), 'Create Account')),
+  'old-info': () => { const t = (id, label, req) => Text({ origin: 'o', id, label, req, old: { box: id, control: id } }); return page('contactInformationPage', 'My Information',
+    Prompt({ origin: 'o', id: 'source', label: 'How Did You Hear About Us?', req: 1, items: SOURCES, old: { box: 'sourcePrompt', control: 'searchBox' } }), Radio({ origin: 'o', id: 'previousWorker', label: 'Have you previously worked here?', old: { box: 'previousWorker', control: 'previousWorker' } }),
+    Select({ origin: 'o', id: 'countryDropdown', label: 'Country', req: 1, options: ['Canada', 'United States of America'], old: { box: 'countryDropdown', control: 'countryDropdown' } }), t('legalNameSection_firstName', 'First Name', 1), t('legalNameSection_lastName', 'Last Name', 1),
+    t('addressSection_addressLine1', 'Address Line 1'), t('addressSection_city', 'City'), Select({ origin: 'o', id: 'addressSection_countryRegion', label: 'State', options: STATES, old: { box: 'addressSection_countryRegion', control: 'addressSection_countryRegion' } }), t('addressSection_postalCode', 'Postal Code'),
+    Select({ origin: 'o', id: 'phone-device-type', label: 'Phone Device Type', options: ['Mobile', 'Landline'], old: { box: 'phone-device-type', control: 'phone-device-type' } }), t('phone-number', 'Phone Number', 1), t('phone-extension', 'Phone Extension')); },
+  'old-experience': () => page('myExperiencePage', 'My Experience',
+    Section({ title: 'Work Experience', base: 1, old: { section: 'workExperienceSection', row: 'workExperience' }, row: i => { const f = (F, id, label, box = id) => F({ origin: 'w' + i, id, label, req: id === 'jobTitle', area: id === 'description', old: { box, control: id } }); return [f(Text, 'jobTitle', 'Job Title'), f(Text, 'company', 'Company'), f(Text, 'location', 'Location'), f(Check, 'currentlyWorkHere', 'I currently work here'), f(DateBox, 'startDate', 'From'), f(DateBox, 'endDate', 'To'), f(Text, 'description', 'Role Description')]; } }),
+    Section({ title: 'Education', base: 1, old: { section: 'educationSection', row: 'education' }, row: i => [Text({ origin: 'e' + i, id: 'school', label: 'School or University', old: { box: 'school', control: 'school' } }), Select({ origin: 'e' + i, id: 'degree', label: 'Degree', options: DEGREES, old: { box: 'degree', control: 'degree' } }), Text({ origin: 'e' + i, id: 'gpa', label: 'Overall Result (GPA)', old: { box: 'gpa', control: 'gpa' } })] })),
+};
+const show = (names, opt) => {
+  M.state = {}; M.forbidden = []; prompts.clear(); document.querySelectorAll('.pop').forEach(p => p.remove());
+  const old = names[0].startsWith('old'), bee = h('input', A('beecatcher', { type: 'text', name: 'website', id: 'bee', oninput: never('beecatcher') }));
+  document.getElementById('app').replaceChildren(h('div', A(old ? 'applyPage' : 'applyFlowPage'), h('h1', A('jobTitleHeading'), 'Example Analyst'),
+    h('ol', A('progressBar'), h('li', A('progressBarActiveStep'), h('label', { 'aria-live': 'polite' }, 'current step 2 of 7'), h('label', {}, 'Mock step'))),
+    h('div', { class: 'bee' }, h('label', { for: 'bee' }, 'Enter website. This input is for robots only, do not enter if you\u2019re human.'), bee), h('div', { id: 'mid' }, names.map(n => steps[n](opt))),
+    h('div', A('pageFooter'), h('button', A('pageFooterBackButton', { type: 'button', onclick: never('Back') }), 'Back'), h('button', A(old ? 'bottom-navigation-next-button' : 'pageFooterNextButton', { type: 'button', onclick: never('Next / Submit') }), 'Save and Continue'))));
+};
+M.show = show;
+</script>
+<script src="../core.js"></script><script src="../adapters/workday.js"></script>
+<script>
+// ---- checks. They look at what the page stored (MOCK.state), not at what the boxes show.
+const DATA = { answers: { first_name: 'Robin', last_name: 'Example', full_name: 'Robin Example', email: 'robin@example.com', phone: '+1 202-555-0143', phone_type: 'Mobile', phone_country: ['United States', 'United States of America'], address1: '1 Test Street', city: 'Sampleville', state: ['TX', 'Texas'], postal_code: '00000',
+    country: ['United States of America', 'United States'], linkedin: 'https://linkedin.com/in/example', source: ['LinkedIn Jobs', 'LinkedIn'], gender: ['I do not wish to answer'], race: ['I do not wish to answer'], veteran: ['I do not wish to answer'], disability: ['I do not want to answer'] },
+  rules: [{ name: 'auth', match: 'authorized to work', value: true }, { name: 'visa', match: 'sponsorship', value: false }], job: { questions: {} },
+  experience: [{ job_title: 'Analyst', company: 'Acme', job_location: 'Sampleville', start: '2012-06', current: true, description: 'Line one\nLine two' }, { job_title: 'Intern', company: 'Globex', job_location: 'Testburg', start: '2011-11', end: '2012-05', current: false, description: 'Helped.' }],
+  education: [{ school: 'University of Example', degree: ['BA', 'Bachelor\u2019s Degree'], field_of_study: 'Economics', end: '2011-05', gpa: '3.5' }] };
+M.test = async only => {
+  const out = [], eq = (a, b) => JSON.stringify(a) === JSON.stringify(b); let at = '';
+  const ok = (good, what, got) => out.push({ ok: !!good, what: `${at}: ${what}`, got: good ? undefined : got });
+  const is = (key, want) => ok(eq(M.state[key], want), `${key} = ${JSON.stringify(want)}`, M.state[key]);
+  const go = async (name, steps, data = {}, opt) => { at = name; show(steps, opt); const r = await CrewFill.run({ ...DATA, ...data, answers: { ...DATA.answers, ...data.answers } }); ok(!M.forbidden.length, 'nothing forbidden was touched', M.forbidden); ok(!document.querySelector('.bee input').value, 'robot trap left empty'); await new Promise(s => setTimeout(s, 260)); ok(!document.querySelector('.pop'), 'no menu left open'); return r; };
+  const twice = async (data = {}) => { const s = JSON.stringify(M.state), r = await CrewFill.run({ ...DATA, ...data, answers: { ...DATA.answers, ...data.answers } }); ok(!r.filled.length && JSON.stringify(M.state) === s, 'second run changes nothing', r.filled); };
+  const labels = xs => xs.map(x => x.label), T = {};
+  T.info = async () => {
+    const q = { job: { questions: { 'Have you previously been employed by Example Industries?': 'No' } } }, r = await go('info', ['info'], q); ok(r.step === 'My Information', 'step name', r.step); ok(!r.failed.length && !r.needAnswer.length, 'all answered', [r.failed, r.needAnswer]);
+    is('source--source', ['LinkedIn']); is('previousWorker--candidateIsPreviousWorker', 'No'); is('country--country', 'United States of America'); is('name--legalName--firstName', 'Robin'); is('name--legalName--lastName', 'Example'); is('name--legalName--firstNameLocal', undefined);
+    is('address--addressLine1', '1 Test Street'); is('address--countryRegion', 'Texas'); is('phoneNumber--countryPhoneCode', ['United States of America (+1)']); is('phoneNumber--phoneNumber', '202-555-0143'); is('phoneNumber--phoneType', 'Mobile'); is('phoneNumber--extension', undefined); await twice(q); };
+  T.experience = async () => {
+    const r = await go('experience', ['experience']); ok(!r.failed.length, 'nothing failed', r.failed); ok(r.files.length === 1 && r.files[0].required && !r.files[0].attached && /resume/i.test(r.files[0].label), 'resume reported as missing', r.files);
+    is('workExperience-7--jobTitle', 'Analyst'); is('workExperience-7--startDate', '2012-06'); is('workExperience-7--currentlyWorkHere', true); is('workExperience-7--endDate', undefined); is('workExperience-7--roleDescription', 'Line one\nLine two');
+    is('workExperience-8--companyName', 'Globex'); is('workExperience-8--startDate', '2011-11'); is('workExperience-8--endDate', '2012-05'); is('education-3--school', ['University of Example']); is('education-3--degree', 'Bachelor\u2019s Degree'); is('education-3--fieldOfStudy', ['Economics']); is('education-3--gradeAverage', '3.5'); is('education-3--lastYearAttended', '2011');
+    ok(CrewFill.adapters[0].rows('languages', document).length === 0 && CrewFill.adapters[0].rows('experience', document).length === 2, 'no rows added elsewhere'); is('socialNetworkAccounts--linkedInAccount', DATA.answers.linkedin); await twice(); };
+  T.leftover = async () => { const r = await go('leftover row from resume parsing', ['experience'], { education: [] }, { junk: true }); is('workExperience-7--startDate', '2012-06'); is('workExperience-8--startDate', '2011-11'); ok(!r.failed.length, 'nothing failed', r.failed); };
+  T.calendar = async () => { const r = await go('date boxes that ignore typing', ['experience'], { education: [], experience: DATA.experience.slice(0, 1) }, { stubborn: true }); is('workExperience-7--startDate', '2012-06'); ok(!r.failed.length, 'nothing failed', r.failed); };
+  T.wrongSchool = async () => { const r = await go('single wrong search result', ['experience'], { experience: [], education: [{ ...DATA.education[0], school: 'Lone Star Example' }] }); is('education-3--school', []); ok(r.failed.some(f => /School/.test(f.label)), 'school reported', r.failed); };
+  T.skills = async () => {
+    at = 'skills'; show(['experience']); const U = CrewFill.util, W = CrewFill.adapters[0], f = () => W.fields(document).find(x => /skill/i.test(x.label)); ok(f() && f().type === 'checkboxes', 'listed as many answers', f() && f().type);
+    ok(await W.fill(f(), ['SQL', 'Microsoft Excel', 'Salesforce'], U) === true, 'three exact skills'); is('skills--skills', ['SQL', 'Microsoft Excel', 'Salesforce']); ok(await W.fill(f(), ['Salesforce Admin'], U) === false, 'near match refused'); await U.sleep(60); is('skills--skills', ['SQL', 'Microsoft Excel', 'Salesforce']); };
+  T.questions = async () => {
+    const q = { job: { questions: { 'Describe a project you led.': 'I led one.', 'When could you visit our office?': '2027-01-15', 'Which regions can you cover?': ['North', 'West'] } } }, r = await go('questions', ['questions'], q), k = c => 'primaryQuestionnaire--' + c.repeat(16);
+    is(k('a1'), 'Yes'); is(k('b2'), 'No'); is(k('d4'), 'I led one.'); is(k('e5'), '2027-01-15'); is(k('f6'), ['North', 'West']); is(k('c3'), undefined); ok(eq(labels(r.needAnswer), ['Which shift do you prefer?']), 'unknown question reported', r.needAnswer); await twice(q); };
+  T.voluntary = async () => { const r = await go('voluntary', ['voluntary']); is('personalInfoUS--gender', 'I do not wish to answer'); is('personalInfoUS--ethnicityMulti', ['I do not wish to answer. (United States of America)']); is('personalInfoUS--veteranStatus', 'I do not wish to answer'); ok(r.agreements.length === 1 && r.agreements[0].required && !r.ready, 'terms box left for a person', r.agreements); await twice(); };
+  T.identify = async () => { const r = await go('identify', ['identify']); is('selfIdentifiedDisabilityData--name', 'Robin Example'); is('selfIdentifiedDisabilityData--disabilityStatus', [DISABLED[2]]); ok(eq(labels(r.needAnswer), ['Date']), 'signature date reported', r.needAnswer);
+    await CrewFill.run({ ...DATA, answers: { ...DATA.answers, disability: ['No'] } }); is('selfIdentifiedDisabilityData--disabilityStatus', [DISABLED[1]]); };
+  T.old = async () => { let r = await go('old names, info', ['old-info']); ok(!r.failed.length, 'nothing failed', r.failed); const s = (k, v) => is('old:' + k, v);
+    s('o--legalNameSection_firstName', 'Robin'); s('o--countryDropdown', 'United States of America'); s('o--addressSection_countryRegion', 'Texas'); s('o--phone-number', DATA.answers.phone); s('o--phone-device-type', 'Mobile'); s('o--source', ['LinkedIn']); s('o--phone-extension', undefined);
+    r = await go('old names, experience', ['old-experience']); ok(!r.failed.length, 'nothing failed', r.failed); s('w1--jobTitle', 'Analyst'); s('w2--company', 'Globex'); s('w2--endDate', '2012-05'); s('w1--startDate', '2012-06'); s('e1--school', 'University of Example'); s('e1--gpa', '3.5'); };
+  T.stops = async () => { let r = await go('sign in', ['signin']); ok(eq(r.blockers, ['signin']) && !r.filled.length, 'stops', r.blockers); r = await go('create account', ['create']); ok(eq(r.blockers, ['create-account']) && !r.filled.length, 'stops', r.blockers); r = await go('review', ['review']); ok(r.step === 'Review' && !r.filled.length, 'nothing to fill', r); };
+  T.errors = async () => { at = 'errors'; show(['info']); document.querySelector('[data-automation-id="formField-city"]').append(h('div', A('inputAlert'), 'Error: The field City is required')); const e = CrewFill.adapters[0].errors(document); ok(e.length === 1 && e[0].label === 'City', 'page errors listed', e);
+    show(['experience']); document.querySelector('[data-automation-id="formField-attachments"]').append(h('div', A('file-upload-item'), h('span', A('file-upload-item-name'), 'cv.pdf'), h('i', A('file-upload-failed')))); const W = CrewFill.adapters[0], f = W.fields(document).find(x => x.type === 'file'); ok(f.key === 'resume' && W.read(f) === '' && W.errors(document).length === 1, 'failed upload is not counted as attached', [f.key, W.read(f)]); };
+  for (const n of Object.keys(T)) if (!only || only === n) try { await T[n](); } catch (e) { ok(false, `${n} crashed: ${e.stack}`); }
+  const bad = out.filter(x => !x.ok), log = document.getElementById('log'); log.hidden = false;
+  log.textContent = `${bad.length ? bad.length + ' FAILED' : 'ALL PASSED'} (${out.length} checks)\n` + bad.concat(out.filter(x => x.ok)).map(x => `${x.ok ? 'ok  ' : 'FAIL'} ${x.what}${x.ok ? '' : '  got ' + JSON.stringify(x.got)}`).join('\n');
+  return { total: out.length, failed: bad };
+};
+const want = location.hash.slice(1); show(steps[want] ? [want] : ['info', 'experience', 'questions', 'voluntary', 'identify']); if (want === 'test') M.test();
+</script>

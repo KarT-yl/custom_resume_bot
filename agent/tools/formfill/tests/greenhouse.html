@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Job Application for Example Role at Example Co</title>
+<!-- Mock of a Greenhouse form (markup as seen December 2026). Invented employer and choices. Sends nothing.
+     ?code=1 shows the emailed-code step, ?hidden=1 never finishes starting, ?frame=1 is a company page with the form in a frame. -->
+<style>body{font:15px system-ui;max-width:640px;margin:20px}.field-wrapper,.eeoc__question__wrapper,.select{margin:12px 0}.visually-hidden,.a11y,.iti__hide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.select__control{border:1px solid #999;padding:6px;display:flex}.select__value-container{flex:1}.select__input{border:0;outline:0;width:60%}.select__menu{border:1px solid #999;max-height:200px;overflow:auto}.select__option{padding:4px}.select__option--is-focused{background:#def}
+.helper-text--error{color:#b00}label{display:block}.requiredInput{opacity:0;width:1px;height:1px;position:absolute}</style>
+<h1>Example Role</h1><div id="host"></div>
+<script>
+const q = new URLSearchParams(location.search), $ = (s, r = document) => r.querySelector(s);
+const star = r => r ? '<span aria-hidden="true">*</span>' : '';
+const textIn = (id, label, req, type = 'text', max = 255) => `<div class="field-wrapper"><div class="text-input-wrapper"><div class="input-wrapper"><label id="${id}-label" for="${id}" class="label">${label}${star(req)}</label><input id="${id}" class="input input__single-line" aria-label="${label}" aria-describedby="${id}-description ${id}-error" aria-invalid="false" aria-required="${!!req}" type="${type}" maxlength="${max}"></div></div></div>`;
+const area = (id, label, req) => `<div class="field-wrapper field-wrapper--multiline"><div class="input-wrapper"><label id="${id}-label" for="${id}" class="label">${label}${star(req)}</label><textarea id="${id}" class="input input__multi-line" aria-required="${!!req}" rows="4"></textarea></div><div id="${id}-description" class="question-description"><p>Two or three sentences.</p></div></div>`;
+const sel = (id, label, req, multi) => `<div class="select"><div class="select__container"><label id="${id}-label" for="${id}" class="label select__label">${label}${star(req)}</label><div class="select-shell css-container"><span id="react-select-${id}-live-region" class="a11y"></span><div class="wrap"><div class="select__control css-control"><div class="select__value-container${multi ? ' select__value-container--is-multi' : ''} css-v"><div class="select__placeholder" id="react-select-${id}-placeholder">Select...</div><div class="select__input-container"><input class="select__input" autocomplete="off" id="${id}" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="${id}-error" aria-invalid="false" aria-labelledby="${id}-label" aria-required="${!!req}" role="combobox" aria-describedby="react-select-${id}-placeholder"></div></div><div class="select__indicators"><button type="button" class="icon-button" aria-label="Toggle flyout" tabindex="-1">v</button></div></div></div>${req ? '<input required tabindex="-1" aria-hidden="true" class="css-requiredInput requiredInput">' : ''}</div></div></div>`;
+const wrap = h => `<div class="field-wrapper">${h}</div>`;
+const file = (id, label, req, manual) => wrap(`<div role="group" aria-labelledby="upload-label-${id}" aria-required="${!!req}" class="file-upload"><div id="upload-label-${id}" class="label upload-label">${label}${req ? '<span class="required">*</span>' : ''}</div><div class="file-upload__wrapper"><div class="button-container"><button type="button">Attach</button><label class="visually-hidden" for="${id}">Attach</label><input id="${id}" class="visually-hidden" type="file" accept=".pdf,.doc,.docx,.txt,.rtf">${manual ? `<button type="button" data-testid="${id}-text">Enter manually</button><label class="visually-hidden" for="${id}_text">Enter manually</label>` : ''}<p id="accepted-filetypes">Accepted file types: pdf, doc, docx, txt, rtf</p></div></div></div>`);
+const boxes = (id, label, req, opts) => wrap(`<fieldset class="checkbox" id="${id}" aria-required="${!!req}"><legend class="label checkbox__description">${label} ${req ? '<span class="required">*</span>' : ''}</legend>${opts.map((o, i) => `<div class="checkbox__wrapper"><div class="checkbox__input"><input type="checkbox" ${req ? 'required' : ''} id="${id}_${900 + i}" name="${id}" value="${900 + i}"></div><label for="${id}_${900 + i}">${o}</label></div>`).join('')}</fieldset>`);
+const consent = (id, label, req) => `<div class="checkbox--full-width checkbox" id="${id}"><div class="checkbox__wrapper"><div class="checkbox__input"><input aria-required="${!!req}" ${req ? 'required' : ''} class="checkbox--full-width" type="checkbox" id="${id}_1" name="${id}" value="1"></div><label for="${id}_1">${label}${req ? '<span class="required">*</span>' : ''}</label></div></div>`;
+const countries = [['us', 'United States', 1], ['ca', 'Canada', 1], ['gb', 'United Kingdom', 44], ['ae', 'United Arab Emirates', 971], ['in', 'India', 91], ['io', 'British Indian Ocean Territory', 246]];
+const job = n => `<div class="employment-form"><hr><p>Employment</p>${textIn('company-name-' + n, 'Company name', 1)}${textIn('title-' + n, 'Title', 1)}<div class="date-row">${sel('start-date-month-' + n, 'Start date month', 1)}${textIn('start-date-year-' + n, 'Start date year', 1, 'text', 4)}</div><div class="date-row">${sel('end-date-month-' + n, 'End date month', 1)}${textIn('end-date-year-' + n, 'End date year', 1, 'text', 4)}${consent('current-role-' + n, 'Current role')}</div></div>`;
+const edu = n => `<div class="education--form"><hr><p>Education</p>${sel('school--' + n, 'School', 1)}${sel('degree--' + n, 'Degree', 1)}${sel('discipline--' + n, 'Discipline')}<div class="education--date-container">${sel('end-month--' + n, 'End date month')}${textIn('end-year--' + n, 'End date year', 0, 'number')}</div></div>`;
+const more = '<button class="add-another-button" type="button">Add another</button>';
+
+if (q.get('frame')) $('#host').innerHTML = '<div id="grnhse_app"><iframe id="grnhse_iframe" title="Greenhouse Job Board" src="about:blank#https://job-boards.greenhouse.io/embed/job_app?for=example&token=1"></iframe></div>';
+else $('#host').innerHTML = `<form id="application-form" class="application--form"><div class="application--questions">
+${textIn('first_name', 'First Name', 1)}${textIn('last_name', 'Last Name', 1)}${textIn('preferred_name', 'Preferred First Name')}${textIn('email', 'Email', 1)}
+<fieldset class="phone-input"><legend class="visually-hidden">Phone</legend><div class="phone-input__country">${sel('country', 'Country', 1)}</div><div class="phone-input__phone">${textIn('phone', 'Phone', 1, 'tel')}</div></fieldset>
+${wrap(sel('candidate-location', 'Location (City)', 1) + '<button type="button" class="btn--tertiary">Locate me</button>')}${file('resume', 'Resume/CV', 1, 1)}${file('cover_letter', 'Cover Letter', 0, 1)}</div>
+<div class="employment--container">${job(0)}${more}</div><div class="education--container">${edu(0)}${more}</div>
+<div class="application--questions"><hr>${textIn('question_1001', 'LinkedIn Profile')}${wrap(sel('question_1002', 'Are you legally authorized to work in the United States?', 1))}${wrap(sel('question_1003', 'Will you now or in the future require sponsorship for employment visa status?', 1))}
+${boxes('question_1004[]', 'Which areas interest you?', 0, ['Sales', 'Support', 'Other'])}${wrap(sel('question_1005[]', 'Which tools have you used?', 0, 1))}${area('question_1006', 'Why this role?', 0)}${wrap(sel('question_1007', 'I confirm that I have read the privacy notice', 0))}${file('question_1008', 'Work sample', 0)}</div>
+<div class="demographic--container" id="demographic-section"><h2>Survey</h2>${sel('4001', 'Gender identity', 0)}${sel('4002', 'Race (check all that apply)', 0, 1)}</div>
+${consent('gdpr_demographic_data_consent_given', 'By checking this box, I consent to Example Co processing my survey answers.', 0)}
+<div class="eeoc__container body"><h2>Voluntary Self-Identification</h2>${['gender|Gender', 'hispanic_ethnicity|Are you Hispanic/Latino?', 'veteran_status|Veteran Status'].map(x => `<div class="eeoc__question__wrapper">${sel(...x.split('|'))}</div>`).join('')}</div>
+<div id="codeslot"></div><div class="application--submit"><button type="submit">Submit application</button></div><div class="application--turnstile"></div></form>`;
+
+const yn = ['Yes', 'No'], decline = 'Decline To Self Identify';
+const cities = ['Austintown, Ohio', 'Austin, Texas', 'Austin, Minnesota', 'Houston, Texas', 'Houston, Mississippi', 'Dallas, Texas', 'New York, New York', 'Chicago, Illinois', 'Phoenix, Arizona', 'Denver, Colorado', 'Seattle, Washington', 'Boston, Massachusetts'].map(c => c + ', United States');
+const schools = ['Example State University', 'Boston University', 'New York University', 'University of Arizona', 'University of Colorado Boulder', 'University of Houston - Clear Lake', 'University of Houston', 'University of Texas at Austin', 'University of Utah', 'University of Washington', 'Utah State University'];
+const lists = {
+  country: countries.map(c => `${c[1]} +${c[2]}`), question_1002: yn, question_1003: ['Not sure', 'Yes', 'No'], 'question_1005[]': ['Excel', 'Excel macros', 'SQL', 'Python'], question_1007: ['I confirm'],
+  4001: ['Man', 'Woman', 'I prefer to self describe', decline], 4002: ['Asian', 'White', 'Two or more', decline], gender: ['Male', 'Female', decline], hispanic_ethnicity: ['Yes', 'No', decline],
+  race: ['Asian', 'White', 'Two or More Races', decline], veteran_status: ['I am not a protected veteran', 'I identify as one or more of the classifications of a protected veteran', "I don't wish to answer"],
+  degree: ["Associate's Degree", "Bachelor's Degree", 'High School', "Master's Degree", 'Other'], discipline: ['Accounting', 'Business', 'Business Administration', 'Communications & Film', 'Computer Science', 'Economics', 'Finance', 'Information Systems', 'Management', 'Marketing', 'Other', 'Psychology'],
+  month: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
+const listFor = id => /month/.test(id) ? lists.month : lists[id] || lists[id.replace(/--\d+$/, '')] || [];
+const state = {}; window.submitted = 0; window.lost = 0; let started = false;
+
+// Copies how these lists behave: mouse-up toggles, key-up opens, blur closes, Return takes the highlighted partial match.
+function wire(input) {
+  const id = input.id, box = input.closest('.select__container'), control = $('.select__control', box), area = $('.select__value-container', box), multi = area.className.includes('is-multi');
+  const search = id === 'candidate-location' ? cities : /^school/.test(id) ? schools : null; let opts = search ? [] : listFor(id), openNow = false, hi = 0, timer, run = 0; state[id] = [];
+  input.setAttribute('aria-describedby', `react-select-${id}-placeholder ${id}-error`);
+  const shownOpts = () => opts.filter(o => /^school/.test(id) || o.toLowerCase().includes(input.value.trim().toLowerCase())).filter(o => !multi || !state[id].includes(o));
+  const draw = () => {
+    input.setAttribute('aria-expanded', openNow); $('.select__menu', box)?.remove(); if (!openNow) return;
+    const menu = document.createElement('div'); menu.className = 'select__menu';
+    menu.innerHTML = `<div class="select__menu-list" role="listbox" id="react-select-${id}-listbox"></div>`;
+    shownOpts().forEach((o, i) => { const d = document.createElement('div'); d.className = 'select__option' + (i === hi ? ' select__option--is-focused' : ''); d.id = `react-select-${id}-option-${i}`; d.setAttribute('role', 'option'); d.tabIndex = -1; d.textContent = o; d.choose = () => choose(o); menu.firstChild.append(d); });
+    if (!shownOpts().length && id !== 'candidate-location') menu.firstChild.innerHTML = '<div class="select__menu-notice">No options</div>';
+    $('.select-shell', box).append(menu);
+  };
+  const set = v => { openNow = v; if (v && /^school/.test(id) && !opts.length) fetchList(''); draw(); };
+  const show = () => {
+    area.querySelectorAll('.select__single-value,.select__multi-value,.select__placeholder').forEach(e => e.remove());
+    if (multi) state[id].forEach(v => area.insertAdjacentHTML('afterbegin', `<div class="select__multi-value"><div class="select__multi-value__label">${v}</div></div>`));
+    else if (state[id][0]) { const c = id === 'country' && countries.find(c => state[id][0].startsWith(c[1] + ' +')); area.insertAdjacentHTML('afterbegin', `<div class="select__single-value">${c ? `<div class="iti__flag iti__${c[0]}"></div><span>+${c[2]}</span>` : state[id][0]}</div>`); }
+  };
+  const choose = o => { state[id] = multi ? [...state[id], o] : [o]; input.value = ''; set(false); show(); after(id, o); };
+  const fetchList = term => { const mine = ++run; clearTimeout(timer); timer = setTimeout(() => { area.insertAdjacentHTML('beforeend', '<div class="select__loading-indicator">...</div>'); setTimeout(() => { area.querySelectorAll('.select__loading-indicator').forEach(e => e.remove()); if (mine !== run) return; opts = search.filter(o => o.toLowerCase().includes(term.toLowerCase())); hi = 0; draw(); }, 250); }, /^school/.test(id) ? 300 : 0); };
+  box.addEventListener('click', e => e.target.choose && e.target.choose()); // heard from above, as React does: an option already removed is not heard
+  control.parentElement.addEventListener('mouseup', () => set(!openNow));
+  input.addEventListener('keyup', e => e.code === 'Escape' || e.code === 'Tab' ? set(false) : e.code !== 'Enter' && set(true));
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && openNow && shownOpts()[hi]) { e.preventDefault(); choose(shownOpts()[hi]); } });
+  input.addEventListener('input', () => { hi = 0; if (search && input.value) fetchList(input.value); draw(); });
+  input.addEventListener('blur', () => { input.value = ''; set(false); });
+}
+function after(id, o) {
+  if (id === 'hispanic_ethnicity') { const w = $('#hispanic_ethnicity').closest('.eeoc__question__wrapper'); $('#race')?.closest('.select').remove(); if (o === 'No') { w.insertAdjacentHTML('beforeend', sel('race', 'Please identify your race')); wire($('#race')); } }
+  if (id === '4001') { $('#\\34 001-freeform')?.closest('.field-wrapper').remove(); if (/self describe/.test(o)) $('#\\34 001').closest('.select').insertAdjacentHTML('afterend', textIn('4001-freeform', 'Please specify')); }
+}
+function wireJob(row) { const c = $('.checkbox input', row); c.onchange = () => row.querySelectorAll('[id^=end-date]').forEach(e => { if (e.tagName === 'INPUT') e.disabled = c.checked; }); }
+function start() {
+  started = true; document.querySelectorAll('input.select__input').forEach(wire); document.querySelectorAll('.employment-form').forEach(wireJob);
+  document.querySelectorAll('form input,form textarea').forEach(e => { if (e.type !== 'checkbox' && e.type !== 'file') e.value = ''; }); // values set before start-up are not kept
+  const p = $('#phone'), w = document.createElement('div'); w.className = 'iti'; p.before(w); w.append(p);
+  w.insertAdjacentHTML('afterbegin', `<div class="iti__dropdown-content iti__hide"><input id="iti-0__search-input" type="search" role="combobox"><ul>${countries.map(c => `<li class="iti__country" data-dial-code="${c[2]}" data-country-code="${c[0]}"><span class="iti__country-name">${c[1]}</span><span class="iti__dial-code">+${c[2]}</span></li>`).join('')}</ul></div>`);
+  document.querySelectorAll('.add-another-button').forEach(b => b.onclick = () => {
+    const job_ = !!b.closest('.employment--container'), n = b.parentElement.querySelectorAll('.employment-form,.education--form').length;
+    b.insertAdjacentHTML('beforebegin', job_ ? job(n) : edu(n)); const r = b.previousElementSibling; r.querySelectorAll('input.select__input').forEach(wire); if (job_) wireJob(r); $('input', r).focus();
+  });
+  document.querySelectorAll('[data-testid$="-text"]').forEach(b => b.onclick = () => { const id = b.dataset.testid.replace(/-text$/, ''); if (!document.getElementById(id + '_text')) b.closest('.file-upload').insertAdjacentHTML('beforeend', `<textarea id="${id}_text" rows="6"></textarea>`); });
+}
+if (!q.get('frame')) {
+  $('#application-form').addEventListener('input', () => { if (!started) window.lost++; });
+  $('#application-form').onsubmit = e => { e.preventDefault(); window.submitted++; };
+  if (!q.get('hidden')) setTimeout(start, 600);
+  if (q.get('code')) $('#codeslot').innerHTML = `<div class="email-verification"><fieldset id="email-verification"><legend>A verification code was sent to d***@example.com.</legend><label id="email-verification-label" for="security-input-0">Security code</label>${[...Array(8)].map((_, i) => `<input id="security-input-${i}" type="text" maxlength="1" aria-required="true">`).join('')}</fieldset></div>`;
+}
+</script>
+<script src="../core.js"></script><script src="../adapters/greenhouse.js"></script></html>

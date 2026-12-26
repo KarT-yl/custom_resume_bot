@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Crew Fill",
+  "version": "1.0",
+  "description": "Fills job applications from the pack built for one job. Never submits, never signs in, sends nothing anywhere.",
+  "action": { "default_title": "Crew Fill: open on this page" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab", "scripting"],
+  "content_scripts": [{
+    "matches": ["https://*.myworkdayjobs.com/*", "https://*.myworkdaysite.com/*", "https://*.greenhouse.io/*", "https://jobs.ashbyhq.com/*", "https://jobs.lever.co/*", "https://jobs.eu.lever.co/*", "https://*.smartrecruiters.com/*", "https://*.oraclecloud.com/*", "https://*.icims.com/*", "https://*.successfactors.com/*", "https://*.successfactors.eu/*", "https://*.taleo.net/*", "https://apply.workable.com/*", "https://*.jobvite.com/*", "https://*.bamboohr.com/*", "https://ats.rippling.com/*", "https://*.eightfold.ai/*", "https://*.avature.net/*"],
+    "js": ["fill-engine.js", "panel.js"],
+    "all_frames": true,
+    "run_at": "document_idle"
+  }]
+}

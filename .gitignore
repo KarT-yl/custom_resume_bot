@@ -36,3 +36,8 @@ node_modules/
 /work/tour/*.wav
 /work/tour/*.mp4
 /work/tour/*.jpg
+/agent/tools/formfill/profile.json
+/agent/tools/formfill/jobs/
+/agent/tools/formfill/out/
+/agent/tools/formfill/extension/data/
+/agent/tools/formfill/extension/fill-engine.js

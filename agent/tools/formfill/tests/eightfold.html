@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Mock Eightfold application (invented employer)</title>
+<style>[role=listbox]{border:1px solid}</style>
+<form class="form-3YMOs"><div id="files"><label id="Resume_resume_label">Upload your resume/CV<span>*</span></label><div><input type="file" style="display:none"><button type="button">Select file</button></div></div><div id="c"></div>
+<button type="button" data-test-id="cancelApplicationButton">Cancel</button><button type="submit" data-test-id="submitApplicationButton">Submit application</button></form>
+<input type="checkbox" id="ot-group-id-C0002" aria-label="Advertising cookies">
+<script>
+let n = 6; const add = h => c.insertAdjacentHTML('beforeend', h);
+const text = (id, l, r = 1) => add(`<div><label id="${id}_label" for="${id}">${l}</label><input id="${id}" data-test-id="${id}" type="text" aria-required="${!!r}"></div>`);
+const list = (id, l, opts, r = 1, aria = '') => { const i = ++n; add(`<div><label id="${id}_label">${l}</label><div data-test-id="${id}" id="${id}"><input role="combobox" aria-controls="list-${i}" aria-expanded="false" ${aria || `aria-labelledby="${id}_label"`} aria-required="${!!r}" id="input-${i}" placeholder="Select" type="text"></div></div>`);
+  const inp = document.getElementById('input-' + i), close = () => { document.getElementById('list-' + i)?.remove(); inp.setAttribute('aria-expanded', 'false'); };
+  const open = q => { close(); const u = document.createElement('ul'); u.id = 'list-' + i; u.setAttribute('role', 'listbox'); opts.filter(o => o.toLowerCase().includes(q.toLowerCase())).forEach(o => { const li = document.createElement('li'); li.innerHTML = `<button type="button" role="option" aria-selected="false">${o}</button>`; li.firstChild.onclick = () => { inp.value = o; close(); }; u.append(li); }); document.body.append(u); inp.setAttribute('aria-expanded', 'true'); };
+  inp.onclick = () => open(''); inp.oninput = () => open(inp.value); inp.onkeydown = e => { if (e.key === 'Escape') close(); }; };
+text('Contact_Information_email', 'Email'); text('Contact_Information_firstname', 'First name'); text('Contact_Information_lastname', 'Last name');
+list('Contact_Information_phone-country-code', '', ['\u{1F1E8}\u{1F1E6} (+1) Canada', '\u{1F1FA}\u{1F1F8} (+1) United States of America', '(+1) United States Minor Outlying Islands'], 0, 'aria-label="Country code"');
+add('<input id="Contact_Information_phone" data-test-id="Contact_Information_phone" type="text" aria-required="true" placeholder="Phone Number">');
+list('Contact_Information_country', 'Country', ['Canada', 'United States of America', 'United States Minor Outlying Islands']); text('Contact_Information_city', 'City', 0);
+text('Additional_Documents_candidate_portfolio_url', 'URL (LinkedIn, Github, Portfolio):', 0);
+list('Application_Questions_QUESTION_SETUP_6_656', 'Are you currently working for Example Co as a contractor?', ['Yes', 'No']);
+list('Application_Questions_QUESTION_SETUP_6_648', 'Do you now, or will you in the future, require sponsorship?', ['Yes', 'No']);
+</script><script src="../core.js"></script><script src="../adapters/eightfold.js"></script>
