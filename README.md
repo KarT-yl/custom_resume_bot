@@ -2,7 +2,7 @@
 
 A personal job-search agent that runs on a Windows PC. It finds roles, checks whether they fit, rewrites a resume and cover letter for each one, fills in employer application forms when the owner asks, and keeps one record of what was sent. Claude Code and Codex both drive it from the same shared folder and database.
 
-This public copy holds the code and generic documentation. Every candidate detail in it is a sample.
+This public copy holds the code and generic documentation. Every candidate detail in it is a sample
 
 ## How it works
 
