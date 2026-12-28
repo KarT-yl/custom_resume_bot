@@ -1,5 +1,11 @@
 # Changelog
 
+## 28 December 2026
+
+**New**
+- Job boards: Workable, Recruitee, Personio and Pinpoint, from search settings or a pasted posting link. Discovery, tailoring and tracking only. The app does not inspect or submit their forms.
+- Deep search also reads Hugging Face, Spotify and Bosch Group.
+
 ## 25 December 2026
 
 **New**

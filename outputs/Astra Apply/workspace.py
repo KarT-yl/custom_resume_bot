@@ -38,6 +38,7 @@ def check_package(db,idx):
     if safeguards.blocked(j.get('safety')) or safeguards.blocked(get(db,'inspection:'+str(idx),{}).get('safety')):
         return dict(group='manual',label='Security review needed')
     if not j.get('binding') or not j.get('apply'):return dict(group='employer',label='Connect employer form')
+    if j['binding'][0] in sources.FEED_ONLY:return dict(group='manual',label='Apply on employer page')
     check=get(db,'inspection:'+str(idx),{})
     if check.get('status')=='attention' and check.get('url')==j.get('apply'):
         return dict(group='manual',label='Review employer page')

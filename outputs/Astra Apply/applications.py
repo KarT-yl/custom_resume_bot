@@ -5,7 +5,7 @@ from core import (ROOT,HOME,PROFILE,conn,read_job,now,get,put,preferences,profil
                   dump,digest,words,event,LOCKED,location_ok,terms,match,unpack,company_key)
 from answers import preflight
 from tailoring import briefing,identity
-from sources import refresh,identify
+from sources import refresh,identify,FEED_ONLY
 
 import safeguards
 FORM_VERSION=5
@@ -63,6 +63,7 @@ def inspect_job(idx):
     with conn() as db:j=read_job(db,idx)
     safeguards.ensure_job(j)
     if not j.get('binding'):raise ValueError('Use an employer application link for inspection.')
+    if j['binding'][0] in FEED_ONLY:raise ValueError(j['binding'][0]+' forms are not supported by the app. Apply on the employer page.')
     # No identity, files, answers or credentials are passed on a public inspection.
     try:result=worker(dict(mode='inspect',url=j['apply'],job=dict(binding=j['binding'],role=j['role'])))
     except (ValueError,subprocess.TimeoutExpired,OSError) as exc:
@@ -102,6 +103,7 @@ def review(db,j):
         scan=dict(fields=[],missing=[],known=False)
     if j['stage'] in LOCKED or j['stage']=='archived':blockers.append('Already tracked, archived or awaiting verification')
     if not j.get('binding') or not j.get('apply'):blockers.append('Direct employer application link required')
+    elif j['binding'][0] in FEED_ONLY:blockers.append(j['binding'][0]+' forms are not supported by the app. Apply on the employer page.')
     elif not current:blockers.append('Inspect the current employer form before applying')
     elif j['source']=='Workday' and not workday_entry(j,check):blockers.append('Check the Workday application link or sign-in requirement')
     elif not workday_entry(j,check) and (check.get('status')!='inspected' or not check.get('fields')):blockers.append('Employer form needs a manual check')

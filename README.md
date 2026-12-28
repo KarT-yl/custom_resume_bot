@@ -19,7 +19,7 @@ The rules the agent follows are in [agent/AGENT.md](agent/AGENT.md).
 ## Features
 
 **Finding and ranking**
-- Greenhouse, Lever, Ashby, SmartRecruiters, selected Workday boards, HiringCafe, Himalayas, Jobicy and Remotive
+- Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Personio, Pinpoint, selected Workday boards, HiringCafe, Himalayas, Jobicy and Remotive
 - Imports from links, pasted postings and saved job-alert emails
 - Fit score and filters for date, location, pay and source
 - Board screening script that drops senior roles, high experience minimums, low pay and citizenship requirements

@@ -4,7 +4,7 @@ import hiringcafe
 import safeguards
 from urllib.parse import urlsplit,parse_qs,quote,urljoin
 from concurrent.futures import ThreadPoolExecutor,as_completed
-from lxml import html as LH
+from lxml import html as LH, etree
 from network import api, fetch, restricted, FetchError
 from core import (flat,words,match,target_titles,terms,stamp,now,clean_url,write_job,conn,preferences,qualifies,
                   read_job,dump,digest,event,score,profile,LOCKED,stage,title_short,location_ok,core_title)
@@ -14,6 +14,9 @@ LEV='https://api.lever.co/v0/postings/'
 ASH='https://api.ashbyhq.com/posting-api/job-board/'
 SMART='https://api.smartrecruiters.com/v1/companies/'
 SAP='SAPITBusinessSysteme'
+WORK='https://apply.workable.com/api/v1/widget/accounts/'
+# One request returns the whole board. The app reads these but has no form support for them.
+FEED_ONLY=('Workable','Recruitee','Personio','Pinpoint')
 DEFAULT=[
  ('SmartRecruiters',SAP,'SAP'),
  ('Greenhouse','rvohealth','RVO Health'),('Greenhouse','gitlab','GitLab'),('Greenhouse','affirm','Affirm'),('Greenhouse','coinbase','Coinbase'),
@@ -43,7 +46,8 @@ DEEP=[
  ('Workday','cardinalhealth.wd1.myworkdayjobs.com/cardinalhealth/EXT','Cardinal Health')
 ]+[('Greenhouse',k,v) for k,v in [('databricks','Databricks'),('cloudflare','Cloudflare'),('pinterest','Pinterest'),('lattice','Lattice'),('figma','Figma'),('brex','Brex'),('braze','Braze'),('reddit','Reddit'),('chime','Chime'),('gusto','Gusto'),('airbnb','Airbnb'),('esri','Esri'),('mongodb','MongoDB'),('robinhood','Robinhood'),('toast','Toast'),('block','Block'),('zscaler','Zscaler'),('datadog','Datadog')]]+[
  ('Ashby','notion','Notion'),('Ashby','harvey','Harvey'),('Ashby','linear','Linear'),('Ashby','perplexity','Perplexity'),
- ('Lever','palantir','Palantir'),('Workday','cvshealth.wd1.myworkdayjobs.com/cvshealth/CVS_Health_Careers','CVS Health')]
+ ('Lever','palantir','Palantir'),('Workday','cvshealth.wd1.myworkdayjobs.com/cvshealth/CVS_Health_Careers','CVS Health'),
+ ('Workable','huggingface','Hugging Face'),('Lever','spotify','Spotify'),('SmartRecruiters','BoschGroup','Bosch Group')]
 KNOWN={(k,v.lower()):name for k,v,name in DEFAULT+DEEP}
 def specs(p,deep=False):
     rows=DEFAULT.copy()
@@ -53,7 +57,7 @@ def specs(p,deep=False):
         parts=[x.strip() for x in line.split('|')]
         if len(parts)!=3:raise ValueError('Use one board per line, e.g. Greenhouse | figma | Figma')
         s,key,name=parts
-        if not name or len(name)>90 or s not in ('Greenhouse','SmartRecruiters','Ashby','Lever','Workday'):raise ValueError('Check the board type and company name.')
+        if not name or len(name)>90 or s not in ('Greenhouse','SmartRecruiters','Ashby','Lever','Workday',*FEED_ONLY):raise ValueError('Check the board type and company name.')
         if not re.fullmatch(r'[\w.-]+\.myworkdayjobs\.com/[\w-]+/[\w-]+' if s=='Workday' else r'[\w.-]{1,80}',key):raise ValueError('Check the board identifier.')
         rows.append((s,key,name))
     if len(rows)>120:raise ValueError('Choose up to 120 boards.')
@@ -173,6 +177,73 @@ def wd(b,name,path):
         description=desc,ref=d.get('jobReqId'),type=d.get('timeType',''),apply=link,mode=workmode,
         country=nation((d.get('country') or {}).get('descriptor','')+' '+loc),posted=stamp(d.get('startDate')),dateOnly=True,**pay(body=desc))
 
+def places(rows):
+    """Join (text, country code) pairs with US places first, so a role open in several places keeps its US option."""
+    rows=list(dict.fromkeys((flat(t),(c or '').upper()) for t,c in rows if t))
+    rows=[(t,c or nation(t)) for t,c in rows]
+    rows.sort(key=lambda x:x[1]!='US')
+    return ' / '.join(t for t,_ in rows),rows[0][1] if rows else ''
+def area(*parts):return ', '.join(dict.fromkeys(str(v) for v in parts if v))
+def workable(b,name,rows):
+    """Workable repeats a job once per place. Rows with one shortcode are the same job."""
+    r=rows[0];code=r['shortcode']
+    spots=[(area(x.get('city'),x.get('region'),x.get('country')),x.get('countryCode')) for row in rows for x in row.get('locations') or [] if not x.get('hidden')]
+    loc,country=places(spots or [(area(x.get('city'),x.get('state'),x.get('country')),'') for x in rows])
+    link=r.get('url') or 'https://apply.workable.com/'+b+'/j/'+code
+    desc=text(r.get('description'))
+    return base('Workable',b,name,code,r['title'],loc,link,apply=r.get('application_url') or link,description=desc,ref=r.get('code') or code,
+        type=r.get('employment_type') or '',country=country,mode='Remote' if r.get('telecommuting') else mode(loc+' '+r['title']),
+        posted=stamp(r.get('published_on') or r.get('created_at')),dateOnly=True,level=r.get('experience') or '',**pay(body=desc))
+def utc(s):return stamp(re.sub(r' UTC$','+00:00',s or ''))
+def recruitee(b,name,r):
+    loc,country=places([(area(x.get('city') or x.get('name'),x.get('state'),x.get('country')),x.get('country_code')) for x in r.get('locations') or []] or [(r.get('location'),r.get('country_code'))])
+    link=r.get('careers_url') or 'https://'+b+'.recruitee.com/o/'+r['slug']
+    desc='\n\n'.join(filter(None,[text(r.get('description')),text(r.get('requirements'))]))
+    c=r.get('salary') or {}
+    return base('Recruitee',b,r.get('company_name') or name,r['slug'],r['title'],loc,link,apply=r.get('careers_apply_url') or link,description=desc,ref=str(r['id']),
+        type=(r.get('employment_type_code') or '').replace('_',' '),country=country,
+        mode='Remote' if r.get('remote') else 'Hybrid' if r.get('hybrid') else 'On-site' if r.get('on_site') else mode(loc+' '+r['title']),
+        posted=utc(r.get('published_at')),expires=utc(r.get('close_at')),**pay(c.get('min'),c.get('max'),c.get('currency'),c.get('period'),desc))
+def personio_host(b):return b if re.fullmatch(r'[\w-]+\.jobs\.personio\.(?:de|com)',b) else b+'.jobs.personio.de'
+def personio(b,name,r):
+    get=lambda k:flat(r.findtext(k) or '')
+    loc,country=places([(get('office'),'')]+[(x.text,'') for x in r.findall('additionalOffices/office')])
+    link='https://'+personio_host(b)+'/job/'+get('id')
+    desc='\n\n'.join(filter(None,((x.findtext('name') or '').strip()+'\n'+text(x.findtext('value')) for x in r.findall('jobDescriptions/jobDescription')))).strip()
+    return base('Personio',b,name,get('id'),get('name'),loc,link,apply=link,description=desc,ref=get('id'),country=country,
+        type=(get('schedule')+' '+get('employmentType')).replace('_',' ').strip(),level=get('seniority'),mode=mode(loc+' '+get('name')),
+        posted=stamp(get('createdAt')),**pay(body=desc))
+def pinpoint(b,name,r):
+    a=r.get('location') or {}
+    loc=area(a.get('city') or a.get('name'),a.get('province'))
+    ident=r['path'].rstrip('/').split('/')[-1]
+    desc='\n\n'.join(filter(None,(text(r.get(k)) for k in ('description','key_responsibilities','skills_knowledge_expertise','benefits'))))
+    shown=r.get('compensation_visible')
+    # The feed has no posting date or country. Both stay unknown instead of being guessed.
+    return base('Pinpoint',b,name,ident,r['title'],loc,r['url'],apply=r['url'],description=desc,ref=(r.get('job') or {}).get('requisition_id') or ident,
+        type=r.get('employment_type_text') or '',mode={'remote':'Remote','hybrid':'Hybrid','onsite':'On-site'}.get(r.get('workplace_type'),''),expires=stamp(r.get('deadline_at')),
+        **(pay(r.get('compensation_minimum'),r.get('compensation_maximum'),r.get('compensation_currency'),r.get('compensation_frequency'),desc) if shown else pay(body=desc)))
+def positions(b):
+    """English first. A board without English postings is read again in its own language."""
+    for query in ('?language=en',''):
+        raw=fetch('https://'+personio_host(b)+'/xml'+query,accept='application/xml')
+        try:rows=etree.fromstring(raw.encode(),etree.XMLParser(resolve_entities=False,no_network=True)).findall('position')
+        except (etree.XMLSyntaxError,ValueError) as e:raise FetchError('The job site returned an unreadable response.') from e
+        if rows:return rows
+    return []
+def feed_jobs(src,b,name):
+    if src=='Workable':
+        pack=api(WORK+b+'?details=true');groups={}
+        for r in pack['jobs']:groups.setdefault(r['shortcode'],[]).append(r)
+        for rows in groups.values():yield workable(b,pack.get('name') or name,rows)
+    elif src=='Recruitee':
+        for r in api('https://'+b+'.recruitee.com/api/offers/')['offers']:
+            if r.get('status','published')=='published':yield recruitee(b,name,r)
+    elif src=='Personio':
+        for r in positions(b):yield personio(b,name,r)
+    elif src=='Pinpoint':
+        for r in api('https://'+b+'.pinpointhq.com/postings.json')['data']:yield pinpoint(b,name,r)
+
 def himalaya(r):
     loc=', '.join(r.get('locationRestrictions') or ['Worldwide'])
     url=r['applicationLink']
@@ -218,6 +289,10 @@ def fetch_one(binding,name=''):
         for r in api(ASH+b+'?includeCompensation=true')['jobs']:
             if r['id']==ident and r.get('isListed',True):return ash(b,name,r)
         raise FetchError('The role no longer appears on this board.',410)
+    if src in FEED_ONLY:
+        for j in feed_jobs(src,b,name):
+            if j['binding'][2]==ident:return j
+        raise FetchError('The role no longer appears on this board.',410)
     raise FetchError('Unrecognized hiring platform.')
 def published_detail(binding,name):
     """One expired listing should not discard the rest of a board."""
@@ -261,6 +336,9 @@ def board_jobs(spec,p,deep):
     elif src=='Ashby':
         for x in api(ASH+b+'?includeCompensation=true')['jobs']:
             if x.get('isListed',True) and target_titles(x['title'],p):yield ash(b,name,x)
+    elif src in FEED_ONLY:
+        for j in feed_jobs(src,b,name):
+            if target_titles(j['title'],p):yield j
     elif src=='HiringCafe':yield from hiringcafe.jobs(p,deep)
     elif p['remote']:yield from remote_rows(src,deep,p)
 
@@ -344,6 +422,14 @@ def identify(url):
     if h in ('jobs.ashbyhq.com','jobs.lever.co'):
         m=re.fullmatch(r'/([\w.-]+)/([\w-]+)(?:/(?:application|apply))?',path)
         if m:return ['Ashby' if 'ashby' in h else 'Lever',m[1],m[2]]
+    if h=='apply.workable.com':
+        m=re.fullmatch(r'/([\w.-]+)/j/(\w+)(?:/apply)?',path)
+        if m:return ['Workable',m[1],m[2]]
+    for src,host,pattern in (('Recruitee',r'([\w-]+)\.recruitee\.com',r'/o/([\w-]+)(?:/c/new)?'),
+                             ('Personio',r'([\w-]+)\.jobs\.personio\.(?:de|com)',r'/job/(\d+)(?:/apply)?'),
+                             ('Pinpoint',r'([\w-]+)\.pinpointhq\.com',r'(?:/[a-z]{2}(?:-[A-Za-z]{2})?)?/postings/([\w-]+)(?:/applications/new)?')):
+        site=re.fullmatch(host,h);m=re.fullmatch(pattern,path)
+        if site and m:return [src,h if src=='Personio' and h.endswith('.com') else site[1],m[1]]
     if h.endswith('.myworkdayjobs.com'):
         m=re.match(r'/(?:[a-z]{2}-[A-Z]{2}/)?([\w-]+)(/job/.*)',path)
         if m:
