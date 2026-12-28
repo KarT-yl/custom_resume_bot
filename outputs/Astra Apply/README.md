@@ -55,8 +55,9 @@ The implementation is local and uses the existing Edge and Python runtime. Desig
 
 ## Sources and limits
 
-Public feeds cover Greenhouse, Lever, Ashby, SmartRecruiters including SAP, selected Workday career boards, HiringCafe, Himalayas, Jobicy and Remotive. A source count includes individual employer boards. Results depend on current listings, configured filters, available pages and service limits. A search does not cover every employer. The source panel shows recent checks and errors.
+Public feeds cover Greenhouse, Lever, Ashby, SmartRecruiters including SAP, selected Workday career boards, Workable, Recruitee, Personio, Pinpoint, HiringCafe, Himalayas, Jobicy and Remotive. A source count includes individual employer boards. Results depend on current listings, configured filters, available pages and service limits. A search does not cover every employer. The source panel shows recent checks and errors.
 
+- Workable, Recruitee, Personio and Pinpoint are for finding, tailoring and tracking. The app cannot inspect or submit their forms, so apply on the employer page. Add a board in Search settings, e.g. `Workable | huggingface | Hugging Face`. The identifier is the company part of its careers address. For a Personio board on .com, use the full host. Pinpoint does not publish posting dates, so its jobs are hidden while a posted-within filter is set, and remote Pinpoint jobs need **Include remote roles with unclear location** when no country is named.
 - [HiringCafe’s public connector](https://hiringcafe.com/documentation/hiringcafe-claude-connector) receives job search filters and posting IDs. Crew Apply expands a search summary before preparing files. Use **Read full posting** to check it immediately.
 - [Himalayas](https://himalayas.app/api) provides public remote listings and individual status checks. Job links preserve source attribution. Jobicy and Remotive links open the source posting.
 - LinkedIn and Indeed search links open in your browser. Job alert import recognizes direct job URLs in .eml files and ignores generic email tracking redirects. It does not sign in or follow email instructions.

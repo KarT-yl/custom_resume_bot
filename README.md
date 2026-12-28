@@ -2,7 +2,7 @@
 
 A personal job-search agent that runs on a Windows PC. It finds roles, checks whether they fit, rewrites a resume and cover letter for each one, fills in employer application forms when the owner asks, and keeps one record of what was sent. Claude Code and Codex both drive it from the same shared folder and database.
 
-This public copy holds the code and generic documentation. Every candidate detail in it is a sample.
+This public copy holds the code and generic documentation. Every candidate detail in it is a sample
 
 ## How it works
 
@@ -19,7 +19,7 @@ The rules the agent follows are in [agent/AGENT.md](agent/AGENT.md).
 ## Features
 
 **Finding and ranking**
-- Greenhouse, Lever, Ashby, SmartRecruiters, selected Workday boards, HiringCafe, Himalayas, Jobicy and Remotive
+- Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Personio, Pinpoint, selected Workday boards, HiringCafe, Himalayas, Jobicy and Remotive
 - Imports from links, pasted postings and saved job-alert emails
 - Fit score and filters for date, location, pay and source
 - Board screening script that drops senior roles, high experience minimums, low pay and citizenship requirements

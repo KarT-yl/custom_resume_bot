@@ -56,7 +56,7 @@ def fetch(url, *, workday_search=None, cafe_read=None, maxbytes=35000000, timeou
         r=c.getresponse()
         if r.status in (301,302,303,307,308) and hops and body is None:
             redirect=clean_url(urljoin(url,r.getheader('Location') or ''))
-            if accept=='application/json' and urlsplit(redirect).hostname!=h:raise FetchError('Unexpected board redirect.')
+            if accept in ('application/json','application/xml') and urlsplit(redirect).hostname!=h:raise FetchError('Unexpected board redirect.')
             return fetch(redirect,maxbytes=maxbytes,timeout=timeout,hops=hops-1,accept=accept)
         if r.status!=200:raise FetchError(f'{h} returned HTTP {r.status}',r.status)
         data=r.read(maxbytes+1)
