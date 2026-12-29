@@ -1,7 +1,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 from lxml import etree as E
-import sys,json
+import sys,json,copy
 def experience_focus(title):
     import re
     for pattern,focus in [
@@ -31,6 +31,7 @@ with ZipFile(base) as z:
     if len(sys.argv)==1: sys.exit()
     edits=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8-sig"))
     title=edits.pop("target_title").strip()
+    extra=edits.pop("extra",None) or {}
     if not title or not title.isprintable():
         raise ValueError("Expected a single-line target title")
     current=root.find(w+"body").findall(w+"p")[6]
@@ -48,6 +49,21 @@ with ZipFile(base) as z:
     for k,v in edits.items():
         if not v.strip() or len(v.splitlines())!=1 or any(c in v for c in "\r\n\t"): raise ValueError(k)
         fields[k].text=v
+    # Match the first bullet's text size to the others, then add extra bullets after an employer's last one.
+    paras=root.find(w+"body").findall(w+"p")
+    for tag in ("sz","szCs"):
+        for el in paras[7].iter(w+tag): el.set(w+"val",next(paras[8].iter(w+tag)).get(w+"val"))
+    for k,lines in extra.items():
+        if int(k) not in (12,15,18,21): raise ValueError("Extra bullets go after 12, 15, 18 or 21")
+        last=paras[int(k)]
+        for v in lines:
+            if not v.strip() or len(v.splitlines())!=1 or any(c in v for c in "\r\n\t"): raise ValueError(k)
+            new=copy.deepcopy(paras[int(k)])
+            for a in [a for a in new.attrib if a.endswith(("}paraId","}textId"))]: del new.attrib[a]
+            texts=list(new.iter(w+"t"))
+            for t in texts: t.text=""
+            texts[0].text=v
+            last.addnext(new); last=new
     with ZipFile(sys.argv[2],"x") as out:
         for item in z.infolist():
             data=E.tostring(root,encoding="UTF-8",xml_declaration=True,standalone=True) if item.filename==part else z.read(item)

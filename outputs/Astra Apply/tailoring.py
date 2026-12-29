@@ -1,7 +1,7 @@
 """Evidence-based editing of the local Word master, with a separate record for each role."""
 from core import (ROOT,HOME,SKILL,conn,read_job,words,flat,requirements,SKILLS,match,dump,digest,
                   now,stage,event,profile,LOCKED,files_for,title_short)
-import safeguards
+import safeguards, bullet_rules
 import datetime as dt, json, re, time, subprocess, sys, os, shutil, threading, uuid
 from pathlib import Path
 from zipfile import ZipFile
@@ -131,7 +131,7 @@ def experience_focus(title):
         if re.search(pattern,title.lower()):return focus+' | '+CANDIDATE['official_title']
     return 'Process Analysis & Stakeholder Coordination | '+CANDIDATE['official_title']
 
-def verify_doc(path,title):
+def verify_doc(path,title,extra=None):
     with ZipFile(path) as a,ZipFile(MASTER_PATH) as b:
         key='word/document.xml'
         if set(a.namelist())!=set(b.namelist()) or any(a.read(n)!=b.read(n) for n in a.namelist() if n!=key):raise ValueError('Template style or package changed.')
@@ -140,13 +140,23 @@ def verify_doc(path,title):
     expected=master.paragraphs[6].text.replace(CANDIDATE['master_role'],experience_focus(title))
     if final.paragraphs[6].text!=expected:raise ValueError('Check the role focus and employer title.')
     fixed=[1,2,3,5,13,16,19,22,23,24,25]
-    if len(master.paragraphs)!=len(final.paragraphs) or any(master.paragraphs[i].text!=final.paragraphs[i].text for i in fixed):raise ValueError('Protected content changed.')
+    W='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+    def clean(p,size=True):
+        node=ET.fromstring(p._p.xml.encode())
+        for a in [a for a in node.attrib if a.endswith(('}paraId','}textId'))]:del node.attrib[a]
+        for el in list(node.iter(W+'t')):el.text=''
+        if not size:
+            for el in list(node.iter(W+'sz',W+'szCs')):el.getparent().remove(el)
+        return ET.tostring(node,method='c14n')
+    paras=list(final.paragraphs)
+    # Extra bullets must be exact format copies of the bullet above them. Take them out, then compare with the master.
+    for i,lines in sorted((int(k),v) for k,v in (extra or {}).items()):
+        added=paras[i+1:i+1+len(lines)]
+        if [p.text for p in added]!=list(lines) or any(clean(p)!=clean(paras[i]) for p in added):raise ValueError('Check the extra bullets.')
+        del paras[i+1:i+1+len(lines)]
+    if len(master.paragraphs)!=len(paras) or any(master.paragraphs[i].text!=paras[i].text for i in fixed):raise ValueError('Protected content changed.')
     for i in range(1,len(master.paragraphs)):
-        def clean(p):
-            node=ET.fromstring(p._p.xml.encode())
-            for el in node.iter('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t'):el.text=''
-            return ET.tostring(node,method='c14n')
-        if clean(master.paragraphs[i])!=clean(final.paragraphs[i]):raise ValueError('Unexpected change to Word formatting.')
+        if clean(master.paragraphs[i],i!=7)!=clean(paras[i],i!=7):raise ValueError('Unexpected change to Word formatting.')
 def check_pdf(path,what,folder):
     d=pdf.PdfDocument(str(path))
     try:
@@ -214,9 +224,10 @@ def prepare(idx,custom=None,original=None,force=False):
             else:
                 changes=(custom or {}).get('edits') or draft(j,bool(m))
                 if changes.get('target_title')!=j['role']:raise ValueError('Headline must match the role.')
+                if custom and custom.get('edits'):bullet_rules.check(changes,'\n'.join(p.text for p in docx.Document(MASTER_PATH).paragraphs),HOME/'vault',idx)
                 (folder/'edits.json').write_text(dump(changes),encoding='utf8')
                 subprocess.run([sys.executable,str(SKILL/'scripts/tailor.py'),str(folder/'edits.json'),str(path)],check=True,timeout=20,capture_output=True)
-            verify_doc(path,j['role'])
+            verify_doc(path,j['role'],None if original else changes.get('extra'))
             (folder/'focus-v3').write_text(experience_focus(j['role']),encoding='utf8')
             powershell(ROOT/'engine/render.ps1','-Folder',folder)
             if check_pdf(folder/'resume.pdf','resume',folder):break

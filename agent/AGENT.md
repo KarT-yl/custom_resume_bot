@@ -34,7 +34,14 @@ Check for APPLYING.txt before sending. If it exists, do not apply. Otherwise cre
 - Check the database for earlier applications to the same employer.
 
 ## Resume and letter
-- Rewrite the bullets for each job, best match first, under the correct employer.
+- Rewrite every bullet for each job, best match first, under the correct employer. Generic bullets are the main thing to avoid.
+  - List the posting's top 5 duties, then answer each one in the posting's own terms. Say what was done, with what tool, for whom, at what scale and with what result.
+  - Never reuse a bullet from another resume. Rewrite it.
+  - Lead with AI and agent work wherever it is true, and name the tools.
+  - Fill the page with one-line bullets: about 8 for the current job and at least 3 for each earlier one. Put additional ones in `extra` in the custom file.
+  - Use numbers often, but only from the master or the fact file. Ask the owner for more; never make one up.
+  - Keep an experience bank: suggest typical duties for the owner's role, and use only the ones they confirm.
+  - `bullet_rules.py` enforces this. `prepare --custom` refuses copied bullets, unknown numbers, too few bullets and too little AI work.
 - Use only facts from the master resume and saved answers.
 - Look at the finished pages before using them. Never alter a submitted record.
 

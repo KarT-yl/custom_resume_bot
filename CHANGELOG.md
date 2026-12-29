@@ -1,5 +1,15 @@
 # Changelog
 
+## 28 December 2026, resume bullets
+
+**New**
+- Writing rules for hand-written bullets (`bullet_rules.py`). `prepare --custom` refuses a bullet already used for another job, a number that is not in the master or the fact file, fewer than 3 bullets for an employer, or fewer than 4 bullets showing AI work in the current job.
+- Fact file: a Markdown file with a `## Numbers` section. Set its path with `CREW_FACTS`; the default is `Documents/Job Agent/EXPERIENCE_BANK.md`.
+- Extra bullets: add `"extra": {"12": ["..."], "15": ["..."]}` to the edits to place more bullets after paragraph 12, 15, 18 or 21. Each copies the format of the bullet above it.
+
+**Changed**
+- The first bullet now uses the same text size as the others.
+
 ## 28 December 2026
 
 **New**
