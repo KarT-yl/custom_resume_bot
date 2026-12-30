@@ -1,5 +1,12 @@
 # Changelog
 
+## 29 December 2026, Brave and answer-by-question steps
+
+- `play.py` runs in Brave.
+- New steps: `{"do": "q"}` answers a question found by its wording; `{"do": "wait"}` lets a page finish reading the resume.
+- Dropdown answers are never matched by bare substring ("No" is inside "not currently").
+- `not_arbitration` holds one exact phrase, read by hand, that is not an agreement.
+
 ## 29 December 2026, Playwright
 
 **New**

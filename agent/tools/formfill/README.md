@@ -14,12 +14,12 @@ Tests: `bash tests/all.sh` (offline; needs Node with Playwright and Microsoft Ed
 `profile.json`, `jobs/`, `out/` and `extension/data/` are private and ignored by git.
 
 ## With Playwright (no extension needed)
-`play.py` opens the form in the installed Edge, injects Crew Fill, applies any leftover steps in `jobs/ID.json` and saves a screenshot in `out/ID/`.
+`play.py` opens the form in the installed Brave, injects Crew Fill, applies any leftover steps in `jobs/ID.json` and saves a screenshot in `out/ID/`.
 
     python play.py ID URL --letter              fill only
     python play.py ID URL --letter --submit     fill and press Submit once
     python play.py ID URL --letter --hand-over  fill and wait for a person to submit
 
-Setup: `python -m venv --system-site-packages .venv`, then install `playwright` in it. No browser download: it uses Edge.
+Setup: `python -m venv --system-site-packages .venv`, then install `playwright` in it. No browser download: it uses the installed Brave.
 
 It will not submit while a required field is empty, a step failed, a CAPTCHA shows, no resume is attached, or the page or a linked terms page mentions arbitration. It never solves a CAPTCHA or an emailed human check, and it does not hide that the browser is automated.

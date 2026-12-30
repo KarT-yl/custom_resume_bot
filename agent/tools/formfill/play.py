@@ -1,4 +1,4 @@
-"""Fill an application form with Playwright and Crew Fill, in the installed Edge.
+"""Fill an application form with Playwright and Crew Fill, in the installed Brave browser.
 
   python play.py JOB_ID URL [--letter]            fill only, save a screenshot, send nothing
   python play.py JOB_ID URL [--letter] --submit   fill, then press Submit once
@@ -7,6 +7,8 @@
 
 What Crew Fill leaves over goes in jobs/JOB_ID.json:
   {"questions": {"The exact question": "answer"},
+   ("not_arbitration" holds one exact phrase, read by hand, that uses the word outside an agreement)
+   (a step {"do": "q", "at": "part of the question", "value": "answer"} finds the control itself)
    "steps": [{"at": "<Playwright selector>", "do": "click|fill|check|choose|select", "value": "..."}]}
 "choose" types into a search dropdown and clicks the first matching option.
 
@@ -17,6 +19,8 @@ import contextlib, io, json, os, pathlib, re, sys, time
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
+BRAVE = next((str(b) for b in (pathlib.Path(os.environ.get(v, '')) / 'BraveSoftware/Brave-Browser/Application/brave.exe'
+                               for v in ('PROGRAMFILES', 'LOCALAPPDATA', 'PROGRAMFILES(X86)')) if b.is_file()), None)
 sys.path.insert(0, str(HERE))
 import pack  # noqa: E402  (also puts Crew Apply on the path)
 
@@ -48,7 +52,50 @@ CAPTCHA = r"""() => [...document.querySelectorAll('iframe[src*="recaptcha"],ifra
 })"""
 
 
+def pick(page, combo, value):
+    """Type into a search dropdown and click the option that reads exactly as wanted."""
+    combo.click(); combo.press_sequentially(value[:30], delay=30); page.wait_for_timeout(1800)
+    options = page.get_by_role('option')
+    exact = options.filter(has_text=re.compile(r'^\s*' + re.escape(value) + r'\s*$'))
+    # Never a bare substring: "No" is inside "previously ... not currently".
+    starts = options.filter(has_text=re.compile(r'^\s*' + re.escape(value) + r'(?!\w)', re.I))
+    anywhere = options.filter(has_text=re.compile(r'(?<!\w)' + re.escape(value) + r'(?!\w)', re.I))
+    (exact if exact.count() else starts if starts.count() else anywhere).first.click()
+
+
+def answer(page, question, value):
+    """Answer a question found by its wording: text box, Yes/No buttons, radio, checkbox or dropdown."""
+    named = page.get_by_role('combobox', name=re.compile(re.escape(question).replace('/', r'\/'), re.I))
+    if named.count():
+        pick(page, named.first, value); return
+    box = page.locator('[data-field-path], li.application-question, .application-question, .field-wrapper, fieldset').filter(has_text=question).last
+    if box.locator('textarea').count():
+        box.locator('textarea').first.fill(value); return
+    if box.locator('select').count():
+        box.locator('select').first.select_option(label=value); return
+    combo = box.locator('input[role=combobox]')
+    if combo.count():
+        pick(page, combo.first, value); return
+    button = box.get_by_role('button', name=value, exact=True)
+    if button.count():
+        button.first.click(); return
+    if box.locator('input[type=radio], input[type=checkbox]').count():
+        choice = box.locator('label').filter(has_text=re.compile(r'^\s*' + re.escape(value) + r'\s*$'))
+        if not choice.count():
+            choice = box.locator('label').filter(has_text=value)
+        if choice.count():
+            choice.first.click()
+        else:
+            box.get_by_label(value).first.check()
+        return
+    box.locator('input:not([type=hidden]):not([type=file])').first.fill(value)
+
+
 def step(page, s):
+    if s['do'] == 'wait':  # let a page finish re-reading the uploaded resume before answering
+        page.wait_for_timeout(int(s['value'])); return
+    if s['do'] == 'q':
+        answer(page, s['at'], s['value']); page.wait_for_timeout(300); return
     at, do, value = page.locator(s['at']).first, s['do'], s.get('value', '')
     if do == 'click': at.click()
     elif do == 'fill': at.fill(value)
@@ -102,8 +149,10 @@ def main():
     spec = json.loads(spec.read_text('utf-8')) if spec.exists() else {}
     result = {'job': idx, 'company': packed['company'], 'title': packed['title'], 'salary': packed['salary']}
 
+    if not BRAVE:
+        raise SystemExit('Brave is not installed. Install it, or change BRAVE to another Chromium browser.')
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel='msedge', headless=False)
+        browser = p.chromium.launch(executable_path=BRAVE, headless=False)
         context = browser.new_context(viewport={'width': 1280, 'height': 900})
         page = context.new_page()
         page.set_default_timeout(15000)
@@ -127,7 +176,7 @@ def main():
             agreements=[('required: ' if x['required'] else 'optional: ') + x['text'][:200] for x in report.get('agreements', [])],
             files=[f"{x['label'][:40]}: {x['attached'] or 'none'}" for x in report.get('files', [])],
             steps_failed=failed, still_empty=page.evaluate(EMPTY), captcha=page.evaluate(CAPTCHA),
-            arbitration=bool(re.search('arbitrat', text, re.I)) or linked_arbitration(page, context), warnings=report.get('warnings', []))
+            arbitration=bool(re.search('arbitrat', text.replace(spec.get('not_arbitration') or '\0', ''), re.I)) or linked_arbitration(page, context), warnings=report.get('warnings', []))
         page.screenshot(path=str(out / 'filled.png'), full_page=True)
 
         if submit:
