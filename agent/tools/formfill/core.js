@@ -273,6 +273,8 @@
           f.row = f.section ? rowIndex(A, f) : f.row;
           const name = (f.section ? `${f.section} ${f.row + 1}: ` : '') + f.label, a = answerFor(f, data);
           if (a.skip) continue;
+          // One tick box takes only yes or no. Written answers are turned into that, so "No" never ticks it.
+          if (f.type === 'checkbox' && a.value !== undefined && typeof a.value !== 'boolean') { const w = [].concat(a.value).map(norm); a.value = w.some(x => x === 'yes' || x === 'true') ? true : w.some(x => x === 'no' || x === 'false') ? false : undefined; }
           if (f.type === 'file') { rep.files.push({ label: name, required: !!f.required, attached: sent[norm(f.label) + '|' + (f.key || '')] || read(A, f) || '' }); continue; }
           if (a.consent) { if (!norm([].concat(read(A, f)).join(' ').replace('false', ''))) rep.agreements.push({ text: f.label, required: !!f.required }); continue; }
           if (a.value === undefined) {

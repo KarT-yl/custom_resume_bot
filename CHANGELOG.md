@@ -1,5 +1,13 @@
 # Changelog
 
+## 29 December 2026, Playwright
+
+**New**
+- `agent/tools/formfill/play.py`: fills a form with Playwright and Crew Fill in Edge, submits on request, or hands the filled window to a person. It refuses when a required field is empty, a CAPTCHA shows or arbitration terms are found.
+
+**Changed**
+- A single tick box is ticked only for a yes answer.
+
 ## 28 December 2026, resume bullets
 
 **New**

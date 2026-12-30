@@ -19,3 +19,7 @@
 **Working between agents**
 - Never remove another agent's applying marker without confirming it has stopped.
 - Write the handoff as facts: what was sent, what is blocked and why, and what comes next.
+
+**Automated browsers**
+- Some forms answer an automated browser with an image CAPTCHA, or an emailed code to confirm a person is applying. Both belong to the person: leave the filled window open for them.
+- A terms box can link to a separate page that holds an arbitration and class action waiver. Read links, not only the form.

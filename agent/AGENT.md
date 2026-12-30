@@ -47,7 +47,8 @@ Check for APPLYING.txt before sending. If it exists, do not apply. Otherwise cre
 
 ## Submitting
 1. Fill in the employer's form in a browser.
-2. Check every field, then click submit once.
+2. Check every field, then click submit once. `tools/formfill/play.py` can do the filling and the click: fill first, look at the screenshot, then `--submit`; use `--hand-over` when a person has to pass a check.
+- Before ticking a terms box, read the terms it links to. Arbitration clauses are often only there.
 3. Count it only when a confirmation appears. Otherwise note it as unclear and do not resend.
 4. Check one result before sending the next.
 
