@@ -14,7 +14,8 @@ SETTINGS = dict(locations="Chicago",remote=True,us_only=True,
     titles="SAP, Solution Engineer, Forward Deployed Engineer, Business Analyst, Data Analyst, Business Intelligence, Transformation, Solution Consultant, Implementation, AI Analyst, Strategy Analyst, Product Analyst, Operations Analyst, Reporting Analyst, Solutions Consultant, Analytics, Technology Consultant, Business Systems, Business Process, AI Consultant, Sales Engineer, Solution Advisor, Project Analyst, Associate Consultant, Customer Success, Solutions Engineer, Data Quality, Data Operations, Value Advisor, Technical Consultant, Revenue Operations, Professional Services, Enterprise Applications, IT Analyst, Support Analyst, Application Analyst, Systems Analyst, AI Adoption, AI Enablement, AI Implementation, Process Analyst, ERP Analyst, Automation Analyst, Digital Transformation",
     exclude="Example Consulting", watch="",
     senior=False, fulltime=True, minSalary=0, maxYears=3, minScore=45, maxBatch=15,
-    fresh=0, interval=0, boards="", includeRemoteUnknown=False, stretch=False, simpleForms=False)
+    fresh=0, interval=0, boards="", includeRemoteUnknown=False, stretch=False, simpleForms=False,
+    focus="", second="", okay="", backup="", fewer="", never="", sapAiOnly=False, entryEngineerMinPay=0)
 PROFILE = dict(first="",last="",preferred="",email="",phone="",linkedin="",city="",state="",
     country="",address="",postal="",school="",degree="",graduation="",employer="",position="",
     authorized="",sponsorship="",relocate="",salary="",start="",travel="",portfolio="",answers={},experience=[],education=[],phoneType="")
@@ -129,7 +130,28 @@ def remote_limit(j,p):
     return False
 def senior_role(j):
     return bool(re.search(r'\b(?:sr|senior|principal|head of|vp|director|chief|staff|lead|manager|distinguished|architect|iii|iv)\b',j['title'],re.I) or 'senior' in (j.get('level') or '').lower())
+# Job-type priorities: points added to the score for a matching title.
+TIERS=(('focus',20,'Top priority'),('second',15,'High priority'),('okay',6,'Also wanted'),('backup',-4,'Backup role'),('fewer',-12,'Fewer of these'))
+ENGINEER_TITLES=('solutions engineer','solution engineer','sales engineer','solutions consultant','solution consultant','presales','pre sales')
+def tier(title,p):
+    for key,points,label in TIERS:
+        if match(title,terms(p[key])):return points,label
+    return 0,''
+def ruled_out(j,p):
+    """Why the saved preferences reject this role, or '' if they do not."""
+    title=j['title']
+    if match(title,terms(p['never'])):return 'Role type you do not want'
+    ai=r'(?i)\b(?:AI|agentic|Joule)\b'
+    if (p['sapAiOnly'] and re.search(r'(?i)\b(?:SAP|ERP|S/4 ?HANA)\b',title) and not re.search(ai,title)
+            and not re.search(r'(?i)\b(?:Joule|agentic|SAP Business AI|SAP AI)\b',requirements(j))):return 'SAP or ERP role without SAP AI'
+    floor=p['entryEngineerMinPay']
+    if floor and match(title,ENGINEER_TITLES):
+        if senior_role(j) or (years_required(requirements(j)) or 0)>2:return 'Solutions engineering above entry level'
+        low,high=j.get('pay_min') or 0,j.get('pay_max') or 0
+        if high and ((low or high)+high)/2<floor:return 'Solutions engineering below your pay floor'
+    return ''
 def unrelated(j,p):
+    if ruled_out(j,p):return True
     hits=target_titles(j['title'],p)
     if not hits:return True
     return all(words(x)=='sap' for x in hits) and bool(re.search(r'\b(recruiter|recruitment|talent acquisition|internship|account executive|cdl|truck driver|drivers?|substance abuse)\b',j['title'],re.I))
@@ -160,6 +182,10 @@ def score(j,p,profile):
     if near or (p['remote'] and remote):points+=18;why.append('Local' if near else 'Remote')
     else:flags.append('Outside preferred area')
     if near and terms(p['locations']) and match(loc,terms(p['locations'])[:1]):points+=8;why.append('Preferred location')
+    extra,label=tier(title,p);points+=extra
+    if extra>0:why.append(label)
+    elif extra<0:flags.append(label)
+    if ruled_out(j,p):flags.append(ruled_out(j,p))
     if unknown:flags.append('Check work location')
     if remote_limit(j,p):flags.append('Location restriction in posting')
     if remote and not near and j.get('country')=='US' and loc and not re.search(r'(?im)^location\s*:\s*remote\s*$',body) and not re.search(r'(?i)\b(?:USA?|united states|worldwide|north america|Illinois|IL)\b',loc):

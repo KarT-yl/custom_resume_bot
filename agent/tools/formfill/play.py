@@ -42,6 +42,13 @@ EMPTY = r"""() => {
     if (combo) { if (!combo.querySelector('.select__single-value,.select__multi-value')) out.push(name(e)); continue; }
     if (shown(e) && !e.value) out.push(name(e));
   }
+  // Ashby marks a required question on its label; its Yes/No buttons and radios carry no required attribute.
+  for (const f of document.querySelectorAll('[data-field-path]')) {
+    const label = f.querySelector('label');
+    if (!label || !/required/i.test(label.className)) continue;
+    const yesno = f.querySelector('.ashby-application-form-input-yesno'), picks = [...f.querySelectorAll('input[type=radio],input[type=checkbox]')];
+    if (yesno ? !yesno.querySelector('[aria-pressed="true"]') : picks.length && !picks.some(x => x.checked)) out.push(label.innerText.trim().slice(0, 90));
+  }
   return [...new Set(out)];
 }"""
 # A challenge a person has to solve: a large, visible CAPTCHA frame, not the small corner badge.
@@ -78,13 +85,17 @@ def answer(page, question, value):
         pick(page, combo.first, value); return
     button = box.get_by_role('button', name=value, exact=True)
     if button.count():
-        button.first.click(); return
+        if button.first.get_attribute('aria-pressed') != 'true':  # Ashby's Yes/No toggles off on a second click
+            button.first.click()
+        return
     if box.locator('input[type=radio], input[type=checkbox]').count():
         choice = box.locator('label').filter(has_text=re.compile(r'^\s*' + re.escape(value) + r'\s*$'))
         if not choice.count():
             choice = box.locator('label').filter(has_text=value)
         if choice.count():
-            choice.first.click()
+            # Ashby's radios switch off on a second click, so leave one that is already chosen.
+            if not choice.first.evaluate('l => !!(l.control && l.control.checked)'):
+                choice.first.click()
         else:
             box.get_by_label(value).first.check()
         return

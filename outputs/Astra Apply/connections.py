@@ -211,6 +211,46 @@ def annotate(db, jobs):
         j['why'] = j['why'] + ['You know someone here']
 
 
+def next_step(priority, here, already):
+    """The priority matrix: how wanted the role is, against whether he knows someone there."""
+    if not here:
+        return 'apply'
+    if already:
+        return 'already asked'
+    # A wanted role with a contact waits for a referral; a backup role is not worth holding.
+    return 'message first' if priority > 0 else 'apply'
+
+
+def pipeline(limit=80):
+    """Unsent matching jobs, best first, each with what to do next. Sends nothing."""
+    import json
+    from core import preferences, qualifies, tier
+    with conn() as db:
+        prefs = preferences(db)
+        rows = db.execute("select id,data,stage from jobs where stage in ('new','saved','ready')").fetchall()
+        people, history = everyone(db), asks(db)
+    out = []
+    for r in rows:
+        j = json.loads(r['data'])
+        if not qualifies(j, prefs):
+            continue
+        # Titles above his level, and clearance roles, are never worth a message or an application.
+        if re.search(r'(?i)\b(director|principal|staff|head|vp|lead|senior(?! associate)|sr|TS/SCI|clearance)\b', j['title']):
+            continue
+        wanted = key(j['company'])
+        here = [p for p in people if same_company(wanted, p['key'])]
+        already = [a for a in history if key(a['company']) == wanted and a['status'] != 'planned']
+        priority = tier(j['title'], prefs)[0]
+        best = here[0] if here else None
+        out.append(dict(id=r['id'], company=j['company'], role=j.get('role') or j['title'], priority=priority,
+                        step=next_step(priority, here, already), contact=best and best['name'],
+                        level=level(best) if best else 0, score=min(99, j.get('score', 0) + (BOOST[level(best)] if best else 0)),
+                        posted=j.get('posted') or 0))
+    order = {'message first': 0, 'already asked': 1, 'apply': 2}
+    out.sort(key=lambda x: (order[x['step']], -x['priority'], -x['level'], -x['score'], -x['posted']))
+    return dict(total=len(out), counts={s: sum(x['step'] == s for x in out) for s in order}, jobs=out[:limit])
+
+
 def mark(job, person, status='asked', note=''):
     """Record a referral request. It never sends anything."""
     if status not in STATUSES:

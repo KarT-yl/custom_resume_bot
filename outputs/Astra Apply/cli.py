@@ -14,7 +14,7 @@ def get_ids(v):
 def cli():
     parser=argparse.ArgumentParser(description='Crew Apply · local job workspace')
     cmd=parser.add_subparsers(dest='op',required=True)
-    for name in ['doctor','status','profile','settings','mail-query','inbox','sync','applications','boards','network']:
+    for name in ['doctor','status','profile','settings','mail-query','inbox','sync','applications','boards','network','pipeline']:
         cmd.add_parser(name)
     p=cmd.add_parser('who',help='People you know at a company, best first');p.add_argument('company',help='Company name, or #job ID')
     p=cmd.add_parser('people-import',help="LinkedIn's Connections.csv, or a JSON list of people");p.add_argument('file')
@@ -70,6 +70,7 @@ def cli():
         return reader.mapped(a.ids,a.inspect) if a.op=='map' else reader.summary(sources.from_url(a.url))
     if a.op=='doctor':return workspace.diagnostics()
     if a.op=='network':return connections.overview()
+    if a.op=='pipeline':return connections.pipeline()
     if a.op=='who':
         with conn() as db:
             job=int(a.company[1:]) if a.company.startswith('#') and a.company[1:].isdigit() else None

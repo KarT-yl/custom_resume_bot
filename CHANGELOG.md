@@ -1,5 +1,10 @@
 # Changelog
 
+## 31 December 2026
+- Job-type priorities: rank matches by tier (push hardest, push, fine, backup, fewer), rule out unwanted role types, optionally keep SAP/ERP roles only when about SAP AI, and keep solutions engineering to entry level above a pay floor.
+- `cli.py pipeline`: unsent matches, best first, with who to message before applying. Sends nothing.
+- Form filler: Ashby Yes/No buttons and radios are no longer switched off by a second click, and unanswered required Ashby questions are caught.
+
 ## 29 December 2026, Brave and answer-by-question steps
 
 - `play.py` runs in Brave.
