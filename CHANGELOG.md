@@ -1,5 +1,8 @@
 # Changelog
 
+## 1 January 2027
+- Generic agent rules: a referral check before every submit, and skip-and-continue when an application needs the user.
+
 ## 31 December 2026
 - Job-type priorities: rank matches by tier (push hardest, push, fine, backup, fewer), rule out unwanted role types, optionally keep SAP/ERP roles only when about SAP AI, and keep solutions engineering to entry level above a pay floor.
 - `cli.py pipeline`: unsent matches, best first, with who to message before applying. Sends nothing.

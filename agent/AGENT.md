@@ -52,6 +52,16 @@ Check for APPLYING.txt before sending. If it exists, do not apply. Otherwise cre
 3. Count it only when a confirmation appears. Otherwise note it as unclear and do not resend.
 4. Check one result before sending the next.
 
+## Referral check before every submit
+- Order for every batch: find the jobs, tailor the resumes and letters, check email for confirmations and replies, run the referral check, then submit.
+- For each employer, look for a good connection the user has actually talked with: saved connections, the counts on the job card, and the user's own messages. No people search, no opening profiles, no paging lists.
+- Where there is one, and the user has authorised referral messages, send a short message asking for a referral with the job link. One ask per person, never a second while one is unanswered.
+- Hold that job's application while the ask is open. Apply anyway if they decline or the posting is about to close. Report every message word for word.
+
+## Stuck on an application? Move on
+- An unknown answer, an essay only the user can write, an account, sign-in, code, CAPTCHA, arbitration or a page that will not fill: note it on the job, skip it and start the next one. Do not stop to ask mid-run.
+- List the skipped ones once in the final report. Keep going until the authorised number is reached or nothing else passes the rules.
+
 ## Stop and ask
 - A CAPTCHA or bot check, sign-in, new account, password, emailed code or government ID. Never solve or bypass a CAPTCHA.
 - A required question the saved answers do not cover.
